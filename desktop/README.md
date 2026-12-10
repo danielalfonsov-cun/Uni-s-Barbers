@@ -1,6 +1,6 @@
 # Entorno Escritorio — Integrante 3 (Java 17+ Swing -> `.jar`)
 
-- **Rama Git:** `feat/desktop`
+- **Rama Git:** Tu rama personal (`Daniel`, `Brian`, `Santiago` o `Jonathan`) → Pull Request a `main`
 - **Contrato API:** Ver [`../docs/api-contract.md`](../docs/api-contract.md)
 - **Stack:** Java 17+, Java Swing, `java.net.http.HttpClient`, Gson, Maven (`maven-shade-plugin` para Fat JAR).
 - **Pantallas MVP (2 vistas):**

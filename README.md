@@ -16,12 +16,14 @@ Sistema multiplataforma integrado desarrollado para la asignatura **Arquitectura
 
 | Carpeta | Tecnología | Rol Responsable | Rama Git |
 | :--- | :--- | :--- | :--- |
-| `/backend` y `/database` | Python 3.11+, FastAPI, SQLite, PyTest | **Integrante 1** (Arquitecto & Backend Lead) | `feat/backend` |
-| `/web` | HTML5, CSS3, JavaScript (Fetch API) | **Integrante 2** (Frontend Web & IEEE Lead) | `feat/web` |
-| `/desktop` | Java 17+, Swing, `HttpClient`, Gson (`.jar`) | **Integrante 3** (Desktop & Diagramas 4+1 Lead) | `feat/desktop` |
-| `/mobile` | Kotlin, Android Studio, Retrofit (`.apk`) | **Integrante 4** (Mobile & QA/Video Lead) | `feat/mobile` |
+| `/backend` y `/database` | Python 3.11+, FastAPI, SQLite, PyTest | **Integrante 1** (Arquitecto & Backend Lead) | `Daniel` / `Brian` / `Santiago` / `Jonathan` (según asignación) |
+| `/web` | HTML5, CSS3, JavaScript (Fetch API) | **Integrante 2** (Frontend Web & IEEE Lead) | Rama personal asignada |
+| `/desktop` | Java 17+, Swing, `HttpClient`, Gson (`.jar`) | **Integrante 3** (Desktop & Diagramas 4+1 Lead) | Rama personal asignada |
+| `/mobile` | Kotlin, Android Studio, Retrofit (`.apk`) | **Integrante 4** (Mobile & QA/Video Lead) | Rama personal asignada |
 | `/docs` | Contrato API, ADRs, Diagramas UML 4+1 | Compartido (ver matriz de roles) | Pull Requests a `main` |
 | `/releases` | Instaladores compilados (`.jar` y `.apk`) | Integrantes 3 y 4 | Pull Requests a `main` |
+
+> **Ramas personales ya creadas en el repositorio:** `Daniel`, `Brian`, `Santiago` y `Jonathan`.
 
 ---
 
@@ -57,10 +59,21 @@ uvicorn main:app --reload --host 0.0.0.0 --port 8000
 
 ## Flujo de Trabajo en GitHub (Obligatorio — 40% de la Nota)
 
-1. Cada integrante clona el repo y crea su propia rama desde `main`:
+1. Cada integrante clona el repositorio y se cambia a **su rama personal ya creada** (`Daniel`, `Brian`, `Santiago` o `Jonathan`):
    ```bash
-   git checkout -b feat/backend   # o feat/web, feat/desktop, feat/mobile
+   git clone https://github.com/danielalfonsov-cun/Uni-s-Barbers.git
+   cd Uni-s-Barbers
+   git checkout Daniel    # cambiar por Brian, Santiago o Jonathan según corresponda
    ```
-2. Cada integrante realiza commits frecuentes desde **su propia cuenta de GitHub** (mínimo 2 por semana).
-3. Al completar un avance, abre un **Pull Request** hacia `main` para revisión e integración.
-4. Consultar siempre el contrato congelado en [`docs/api-contract.md`](docs/api-contract.md) antes de modificar cualquier campo JSON.
+2. Cada integrante realiza commits frecuentes desde **su propia cuenta de GitHub** (mínimo 2 por semana) y sube a su rama:
+   ```bash
+   git add .
+   git commit -m "feat: descripción clara del avance"
+   git push origin Daniel # cambiar por tu rama personal
+   ```
+3. Al completar un avance, abre un **Pull Request** en GitHub desde su rama hacia `main` para revisión e integración *(nunca hacer push directo a `main`)*.
+4. Antes de empezar una nueva sesión de trabajo, sincroniza los cambios aprobados en `main`:
+   ```bash
+   git pull origin main
+   ```
+5. Consultar siempre el contrato congelado en [`docs/api-contract.md`](docs/api-contract.md) antes de modificar cualquier campo JSON.
