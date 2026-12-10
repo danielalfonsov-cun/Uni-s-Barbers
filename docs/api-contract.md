@@ -10,6 +10,7 @@
   - `fecha`: `"YYYY-MM-DD"` (ej. `"2026-12-18"`)
   - `hora`: `"HH:MM"` en bloques de 1 hora entre `"09:00"` y `"17:00"`
   - `estado`: `"PENDIENTE"` | `"CONFIRMADA"` | `"ATENDIDA"` | `"CANCELADA"`
+  - **Zona horaria:** las fechas y horas se interpretan en hora de Colombia (`America/Bogota`, UTC-5), aunque el servidor esté en UTC.
 
 ---
 
@@ -133,6 +134,7 @@
   "horas_disponibles": ["09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00", "17:00"]
 }
 ```
+* Si `fecha` es **hoy**, solo se devuelven las horas **posteriores a la hora actual** (a las 10:30 la primera hora disponible es `"11:00"`).
 * Errores: `400 Bad Request` (fecha pasada o formato inválido), `404 Not Found` (barbero inexistente/inactivo).
 
 ### `POST /api/v1/citas` — Generar una nueva cita
@@ -160,10 +162,12 @@
   "servicio_precio": 32000,
   "fecha": "2026-12-18",
   "hora": "12:00",
-  "estado": "PENDIENTE"
+  "estado": "PENDIENTE",
+  "usuario_id": 2
 }
 ```
-* Errores: `400` (campos vacíos, fecha pasada, hora fuera de horario), `404` (barbero/servicio inexistente), **`409 Conflict`** (el barbero ya tiene cita activa en esa fecha y hora).
+* `usuario_id`: usuario que pidió la cita (`null` en citas creadas antes de la v1.2).
+* Errores: `400` (campos vacíos, fecha pasada, hora de hoy que ya pasó, hora fuera de horario), `404` (barbero/servicio inexistente), **`409 Conflict`** (el barbero ya tiene cita activa en esa fecha y hora).
 
 ### `GET /api/v1/citas`
 - Query params opcionales: `fecha=YYYY-MM-DD`, `barbero_id=1`, `estado=PENDIENTE`.

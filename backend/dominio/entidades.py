@@ -4,7 +4,12 @@ No importa FastAPI ni sqlite3: 100% independiente de infraestructura (G5.pdf).
 """
 
 from dataclasses import dataclass
-from typing import Dict, Set, Tuple
+from datetime import timedelta, timezone
+from typing import Dict, Optional, Set, Tuple
+
+# Hora oficial de Colombia (UTC-5, sin horario de verano): la barbería opera en esta zona
+# aunque el servidor (p. ej. Render) esté en UTC.
+ZONA_HORARIA = timezone(timedelta(hours=-5), "America/Bogota")
 
 HORAS_LABORALES: Tuple[str, ...] = (
     "09:00",
@@ -94,6 +99,7 @@ class Cita:
     barbero_nombre: str = ""
     servicio_nombre: str = ""
     servicio_precio: int = 0
+    usuario_id: Optional[int] = None  # usuario que pidió la cita
 
 
 @dataclass

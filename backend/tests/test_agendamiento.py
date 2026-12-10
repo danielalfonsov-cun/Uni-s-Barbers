@@ -104,6 +104,7 @@ class FakeCitaRepository(ICitaRepository):
         servicio_id: int,
         fecha: str,
         hora: str,
+        usuario_id: Optional[int] = None,
     ) -> Cita:
         servicio = self._servicio_repo.obtener_por_id(servicio_id)
         precio = servicio.precio if servicio else 25000
@@ -120,6 +121,7 @@ class FakeCitaRepository(ICitaRepository):
             barbero_nombre="Carlos Mendoza",
             servicio_nombre=nombre_srv,
             servicio_precio=precio,
+            usuario_id=usuario_id,
         )
         self._citas.append(nueva)
         return nueva
@@ -129,6 +131,7 @@ class FakeCitaRepository(ICitaRepository):
         fecha: Optional[str] = None,
         barbero_id: Optional[int] = None,
         estado: Optional[str] = None,
+        usuario_id: Optional[int] = None,
     ) -> List[Cita]:
         resultado = list(self._citas)
         if fecha is not None:
@@ -137,6 +140,8 @@ class FakeCitaRepository(ICitaRepository):
             resultado = [c for c in resultado if c.barbero_id == barbero_id]
         if estado is not None:
             resultado = [c for c in resultado if c.estado == estado]
+        if usuario_id is not None:
+            resultado = [c for c in resultado if c.usuario_id == usuario_id]
         return resultado
 
     def obtener_por_id(self, cita_id: int) -> Optional[Cita]:

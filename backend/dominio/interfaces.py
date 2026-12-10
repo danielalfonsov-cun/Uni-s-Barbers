@@ -76,8 +76,9 @@ class ICitaRepository(ABC):
         servicio_id: int,
         fecha: str,
         hora: str,
+        usuario_id: Optional[int] = None,
     ) -> Cita:
-        """Persiste una nueva cita en estado PENDIENTE y la retorna."""
+        """Persiste una nueva cita en estado PENDIENTE (ligada al usuario que la pidió)."""
 
     @abstractmethod
     def listar(
@@ -85,8 +86,9 @@ class ICitaRepository(ABC):
         fecha: Optional[str] = None,
         barbero_id: Optional[int] = None,
         estado: Optional[str] = None,
+        usuario_id: Optional[int] = None,
     ) -> List[Cita]:
-        """Lista citas aplicando filtros opcionales."""
+        """Lista citas aplicando filtros opcionales (usuario_id: solo las de ese usuario)."""
 
     @abstractmethod
     def obtener_por_id(self, cita_id: int) -> Optional[Cita]:

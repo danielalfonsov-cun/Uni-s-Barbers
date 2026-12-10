@@ -229,7 +229,8 @@ class SqliteCitaRepository(ICitaRepository):
             s.precio AS servicio_precio,
             c.fecha,
             c.hora,
-            c.estado
+            c.estado,
+            c.usuario_id
         FROM citas c
         JOIN barberos b  ON b.id = c.barbero_id
         JOIN servicios s ON s.id = c.servicio_id
@@ -252,6 +253,7 @@ class SqliteCitaRepository(ICitaRepository):
             fecha=row["fecha"],
             hora=row["hora"],
             estado=row["estado"],
+            usuario_id=row["usuario_id"],
         )
 
     def existe_cita_activa(self, barbero_id: int, fecha: str, hora: str) -> bool:
@@ -292,15 +294,17 @@ class SqliteCitaRepository(ICitaRepository):
         servicio_id: int,
         fecha: str,
         hora: str,
+        usuario_id: Optional[int] = None,
     ) -> Cita:
         conn = obtener_conexion(self._db_path)
         try:
             cursor = conn.execute(
                 """
-                INSERT INTO citas (cliente_nombre, cliente_telefono, barbero_id, servicio_id, fecha, hora, estado)
-                VALUES (?, ?, ?, ?, ?, ?, 'PENDIENTE')
+                INSERT INTO citas
+                    (cliente_nombre, cliente_telefono, barbero_id, servicio_id, fecha, hora, estado, usuario_id)
+                VALUES (?, ?, ?, ?, ?, ?, 'PENDIENTE', ?)
                 """,
-                (cliente_nombre, cliente_telefono, barbero_id, servicio_id, fecha, hora),
+                (cliente_nombre, cliente_telefono, barbero_id, servicio_id, fecha, hora, usuario_id),
             )
             conn.commit()
             cita_id = cursor.lastrowid
@@ -319,6 +323,7 @@ class SqliteCitaRepository(ICitaRepository):
         fecha: Optional[str] = None,
         barbero_id: Optional[int] = None,
         estado: Optional[str] = None,
+        usuario_id: Optional[int] = None,
     ) -> List[Cita]:
         filtros = []
         params = []
@@ -331,6 +336,9 @@ class SqliteCitaRepository(ICitaRepository):
         if estado is not None:
             filtros.append("c.estado = ?")
             params.append(estado)
+        if usuario_id is not None:
+            filtros.append("c.usuario_id = ?")
+            params.append(usuario_id)
 
         where_sql = f" WHERE {' AND '.join(filtros)}" if filtros else ""
         query = f"{self._SELECT_BASE}{where_sql} ORDER BY c.fecha ASC, c.hora ASC"
