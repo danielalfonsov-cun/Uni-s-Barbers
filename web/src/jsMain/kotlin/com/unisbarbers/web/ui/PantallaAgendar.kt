@@ -71,29 +71,27 @@ private fun FormularioAgendar(estado: EstadoAgendar, controlador: ControladorAge
         }
 
         H2 { Text("2. ¿Con quién y cuándo?") }
-        Div({ classes("fila") }) {
-            Campo("ag-barbero", "Barbero", e.barbero) {
-                Select({
-                    id("ag-barbero"); atributosDeError("ag-barbero", e.barbero)
-                    onChange { ev -> ev.value?.toIntOrNull()?.let { scope.launch { controlador.elegirBarbero(it) } } }
-                }) {
-                    Option("", { if (estado.barberoId == null) selected() }) { Text("Elige un barbero") }
-                    estado.barberos.forEach { b ->
-                        Option(b.id.toString(), { if (b.id == estado.barberoId) selected() }) {
-                            Text("${b.nombre} · ${b.especialidad}")
-                        }
+        Campo("ag-barbero", "Barbero", e.barbero) {
+            Select({
+                id("ag-barbero"); atributosDeError("ag-barbero", e.barbero)
+                onChange { ev -> ev.value?.toIntOrNull()?.let { scope.launch { controlador.elegirBarbero(it) } } }
+            }) {
+                Option("", { if (estado.barberoId == null) selected() }) { Text("Elige un barbero") }
+                estado.barberos.forEach { b ->
+                    Option(b.id.toString(), { if (b.id == estado.barberoId) selected() }) {
+                        Text("${b.nombre} · ${b.especialidad}")
                     }
-                }
-            }
-            Campo("ag-fecha", "Fecha", e.fecha) {
-                DateInput(estado.fecha) {
-                    id("ag-fecha"); attr("min", fechaColombia()); atributosDeError("ag-fecha", e.fecha)
-                    onChange { ev -> scope.launch { controlador.elegirFecha(ev.value) } }
                 }
             }
         }
 
-        Horas(estado, onElegir = { controlador.elegirHora(it) })
+        Div({ classes("fecha-y-horas") }) {
+            SelectorFecha(
+                id = "ag-fecha", etiqueta = "Fecha", fecha = estado.fecha, hoy = fechaColombia(),
+                error = e.fecha, onElegir = { f -> scope.launch { controlador.elegirFecha(f) } },
+            )
+            Horas(estado, onElegir = { controlador.elegirHora(it) })
+        }
 
         H2 { Text("3. Tus datos") }
         Div({ classes("fila") }) {
@@ -119,25 +117,19 @@ private fun FormularioAgendar(estado: EstadoAgendar, controlador: ControladorAge
 
 @Composable
 private fun Horas(estado: EstadoAgendar, onElegir: (String) -> Unit) {
-    Div({ classes("campo"); attr("role", "group"); attr("aria-labelledby", "ag-horas-titulo") }) {
+    Div({ classes("campo", "panel-horas"); attr("role", "group"); attr("aria-labelledby", "ag-horas-titulo") }) {
         P({ id("ag-horas-titulo"); classes("etiqueta") }) {
-            Text(if (estado.barberoId != null && estado.errores.fecha == null) "Horas libres del ${Formato.fecha(estado.fecha)}" else "Horas libres")
+            Text("Horas libres")
+        }
+        if (estado.barberoId != null && estado.errores.fecha == null) {
+            P({ classes("detalle", "fecha-elegida") }) { Text(Formato.fecha(estado.fecha).replaceFirstChar { it.uppercase() }) }
         }
         when {
-            estado.barberoId == null -> P({ classes("detalle") }) { Text("Elige un barbero para ver sus horas libres.") }
+            estado.barberoId == null -> P({ classes("sin-horas") }) { Text("Elige un barbero para ver sus horas libres.") }
             estado.cargandoHoras -> Cargando(true, "Buscando horas libres…")
             estado.errores.fecha != null -> Unit
-            estado.horas.isEmpty() -> P({ classes("detalle") }) { Text("No quedan horas libres ese día. Prueba con otra fecha u otro barbero.") }
-            else -> Div({ classes("horas") }) {
-                estado.horas.forEach { h ->
-                    Button({
-                        type(ButtonType.Button)
-                        classes("hora")
-                        attr("aria-pressed", (h == estado.hora).toString())
-                        onClick { onElegir(h) }
-                    }) { Text(Formato.hora(h)) }
-                }
-            }
+            estado.horas.isEmpty() -> P({ classes("sin-horas") }) { Text("No quedan horas libres ese día. Prueba con otra fecha u otro barbero.") }
+            else -> ChipsHoras(estado.horas, estado.hora, onElegir)
         }
         estado.errores.hora?.let { P({ id("ag-hora-error"); classes("error-campo"); attr("role", "alert") }) { Text(it) } }
     }

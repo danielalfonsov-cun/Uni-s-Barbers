@@ -12,17 +12,17 @@ import com.unisbarbers.web.api.Cita
 import com.unisbarbers.web.citas.ControladorAgenda
 import com.unisbarbers.web.citas.ControladorMisCitas
 import com.unisbarbers.web.citas.ReglasCita
+import com.unisbarbers.web.comun.Calendario
 import com.unisbarbers.web.comun.Formato
+import com.unisbarbers.web.comun.fechaColombia
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.web.attributes.ButtonType
 import org.jetbrains.compose.web.attributes.disabled
 import org.jetbrains.compose.web.attributes.type
 import org.jetbrains.compose.web.dom.Button
-import org.jetbrains.compose.web.dom.DateInput
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.H2
 import org.jetbrains.compose.web.dom.H3
-import org.jetbrains.compose.web.dom.Label
 import org.jetbrains.compose.web.dom.P
 import org.jetbrains.compose.web.dom.Section
 import org.jetbrains.compose.web.dom.Span
@@ -127,13 +127,7 @@ fun PantallaAgenda(controlador: ControladorAgenda) {
 
     Section({ classes("panel") }) {
         Div({ classes("agenda-cabecera") }) {
-            Div({ classes("campo") }) {
-                Label(forId = "agenda-fecha") { Text("Fecha") }
-                DateInput(estado.fecha) {
-                    id("agenda-fecha")
-                    onChange { ev -> scope.launch { controlador.cambiarFecha(ev.value) } }
-                }
-            }
+            NavegadorDias(estado.fecha) { f -> scope.launch { controlador.cambiarFecha(f) } }
             Div({ classes("conteos"); attr("aria-label", "Resumen del día") }) {
                 ReglasCita.ESTADOS.forEach { e ->
                     Span({ classes("chip-estado", "estado-${e.lowercase()}") }) { Text("${Formato.estado(e)}: ${estado.conteo[e] ?: 0}") }
@@ -141,7 +135,6 @@ fun PantallaAgenda(controlador: ControladorAgenda) {
                 Span({ classes("ingresos") }) { Text("Ingresos atendidos: ${Formato.precio(estado.ingresosAtendidos)}") }
             }
         }
-        P({ classes("detalle") }) { Text(Formato.fecha(estado.fecha).replaceFirstChar { it.uppercase() }) }
 
         Alerta(estado.mensajeError)
         Cargando(estado.cargando)
@@ -185,6 +178,48 @@ fun PantallaAgenda(controlador: ControladorAgenda) {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** "‹ Hoy ›" + fecha legible que abre el calendario en un modal (el admin puede ver días pasados). */
+@Composable
+private fun NavegadorDias(fecha: String, onCambiar: (String) -> Unit) {
+    var calendarioAbierto by remember { mutableStateOf(false) }
+    val hoy = fechaColombia()
+
+    Div({ classes("navegador-dias") }) {
+        Button({
+            type(ButtonType.Button); classes("calendario-nav"); attr("aria-label", "Día anterior")
+            onClick { onCambiar(Calendario.sumarDias(fecha, -1)) }
+        }) { Text("‹") }
+        Button({
+            type(ButtonType.Button); classes("fecha-boton")
+            attr("aria-label", "Elegir fecha. Fecha actual: ${Formato.fecha(fecha)}")
+            onClick { calendarioAbierto = true }
+        }) {
+            Span({ classes("fecha-boton-texto") }) { Text(Formato.fecha(fecha).replaceFirstChar { it.uppercase() }) }
+            Span({ classes("fecha-boton-icono"); attr("aria-hidden", "true") }) { Text("▾") }
+        }
+        Button({
+            type(ButtonType.Button); classes("calendario-nav"); attr("aria-label", "Día siguiente")
+            onClick { onCambiar(Calendario.sumarDias(fecha, 1)) }
+        }) { Text("›") }
+        Button({
+            type(ButtonType.Button); classes("boton", "boton-secundario")
+            if (fecha == hoy) disabled()
+            onClick { onCambiar(hoy) }
+        }) { Text("Hoy") }
+    }
+
+    if (calendarioAbierto) {
+        Modal("Elegir fecha", onCerrar = { calendarioAbierto = false }, ancho = "modal-pequeno") {
+            Div({ classes("modal-cuerpo") }) {
+                SelectorFecha(
+                    id = "agenda-calendario", etiqueta = "Día de la agenda", fecha = fecha, hoy = hoy, permitirPasado = true,
+                    onElegir = { f -> calendarioAbierto = false; onCambiar(f) },
+                )
             }
         }
     }

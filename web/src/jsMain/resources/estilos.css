@@ -700,3 +700,206 @@ body.con-modal {
 .tabla .acciones {
     flex-wrap: nowrap;
 }
+
+/* ---------------------- Selector de fecha y horas --------------------- */
+
+.fecha-y-horas {
+    display: grid;
+    grid-template-columns: minmax(280px, 340px) 1fr;
+    gap: 16px 24px;
+    align-items: start;
+    margin-bottom: 16px;
+}
+
+@media (max-width: 720px) {
+    .fecha-y-horas { grid-template-columns: 1fr; }
+}
+
+.calendario {
+    padding: 14px;
+    border: 1px solid var(--ub-superficie-variante);
+    border-radius: 12px;
+    background: var(--ub-superficie);
+}
+
+.calendario .etiqueta {
+    margin-bottom: 8px;
+}
+
+.calendario-cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.calendario-mes {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--ub-primario);
+}
+
+.calendario-nav {
+    width: 36px;
+    height: 36px;
+    font-size: 1.4rem;
+    line-height: 1;
+    border: 1px solid var(--ub-superficie-variante);
+    border-radius: 50%;
+    background: var(--ub-superficie);
+    color: var(--ub-acento);
+    cursor: pointer;
+}
+
+.calendario-nav:hover:not(:disabled) {
+    background: var(--ub-superficie-variante);
+}
+
+.calendario-nav:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.calendario-semana,
+.calendario-dias {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    text-align: center;
+}
+
+.calendario-semana span {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--ub-superficie-variante-texto);
+    padding: 4px 0;
+}
+
+.calendario-dia {
+    aspect-ratio: 1;
+    font: inherit;
+    font-size: 0.95rem;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ub-superficie-texto);
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s;
+}
+
+.calendario-dia:hover:not(:disabled) {
+    background: var(--ub-superficie-variante);
+}
+
+/* Hoy: anillo dorado; elegido: relleno azul acento (texto blanco 11.6:1) */
+.calendario-dia.es-hoy {
+    border-color: var(--ub-secundario);
+    font-weight: 700;
+}
+
+.calendario-dia[aria-pressed="true"] {
+    background: var(--ub-acento);
+    color: var(--ub-acento-texto);
+    font-weight: 700;
+}
+
+.calendario-dia:disabled {
+    color: var(--ub-borde);
+    text-decoration: line-through;
+    cursor: not-allowed;
+}
+
+.calendario-nav:focus-visible,
+.calendario-dia:focus-visible,
+.fecha-boton:focus-visible {
+    outline: 3px solid var(--ub-acento);
+    outline-offset: 2px;
+}
+
+.panel-horas {
+    margin-bottom: 0;
+    padding: 14px;
+    border: 1px solid var(--ub-superficie-variante);
+    border-radius: 12px;
+    min-height: 100%;
+}
+
+.fecha-elegida {
+    margin: -4px 0 4px;
+}
+
+.sin-horas {
+    margin: 8px 0 0;
+    padding: 16px;
+    border: 1px dashed var(--ub-borde);
+    border-radius: 10px;
+    color: var(--ub-superficie-variante-texto);
+    text-align: center;
+}
+
+.grupos-horas {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.grupo-titulo {
+    margin: 0 0 6px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ub-superficie-variante-texto);
+}
+
+/* Chips de hora */
+.hora {
+    min-width: 0;
+    padding: 8px 16px;
+    border-radius: 999px;
+    transition: background 0.12s, border-color 0.12s;
+}
+
+.hora[aria-pressed="true"]::before {
+    content: "✓ ";
+}
+
+/* Agenda: navegación por días */
+.navegador-dias {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.fecha-boton {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font: inherit;
+    font-weight: 600;
+    padding: 8px 16px;
+    border: 1px solid var(--ub-borde);
+    border-radius: 999px;
+    background: var(--ub-superficie);
+    color: var(--ub-superficie-texto);
+    cursor: pointer;
+}
+
+.fecha-boton:hover {
+    background: var(--ub-superficie-variante);
+}
+
+.modal-cuerpo {
+    padding: 16px 24px 24px;
+}
+
+.modal-cuerpo .calendario {
+    border: none;
+    padding: 0;
+}
+
+.fecha-boton-icono {
+    color: var(--ub-primario);
+}

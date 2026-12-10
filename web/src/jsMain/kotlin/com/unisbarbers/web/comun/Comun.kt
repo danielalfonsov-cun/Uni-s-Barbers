@@ -55,17 +55,13 @@ object Formato {
     /** "2026-12-18" → "viernes 18 de diciembre de 2026" */
     fun fecha(iso: String): String {
         val (a, m, d) = iso.split("-").map { it.toInt() }
-        return "${DIAS[diaSemana(a, m, d)]} $d de ${MESES[m - 1]} de $a"
+        return "${DIAS[Calendario.diaSemana(a, m, d)]} $d de ${MESES[m - 1]} de $a"
     }
+
+    fun nombreMes(mes: Int) = MESES[mes - 1]
 
     fun estado(estado: String): String = estado.lowercase().replaceFirstChar { it.uppercase() }
 
-    /** Algoritmo de Sakamoto: 0 = domingo. */
-    private fun diaSemana(anio: Int, mes: Int, dia: Int): Int {
-        val t = intArrayOf(0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4)
-        val y = if (mes < 3) anio - 1 else anio
-        return (y + y / 4 - y / 100 + y / 400 + t[mes - 1] + dia) % 7
-    }
 }
 
 /** Desfase de Colombia respecto a UTC (no tiene horario de verano). Igual que ZONA_HORARIA del backend. */
