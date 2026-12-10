@@ -76,7 +76,8 @@ body {
     font-weight: 600;
 }
 
-.campo input {
+.campo input,
+.campo select {
     font: inherit;
     padding: 10px 12px;
     border: 1px solid var(--ub-borde);
@@ -85,7 +86,8 @@ body {
     color: var(--ub-superficie-texto);
 }
 
-.campo input[aria-invalid="true"] {
+.campo input[aria-invalid="true"],
+.campo select[aria-invalid="true"] {
     border: 2px solid var(--ub-error);
 }
 
@@ -138,6 +140,7 @@ body {
 }
 
 .campo input:focus-visible,
+.campo select:focus-visible,
 .boton:focus-visible {
     outline: 3px solid var(--ub-acento);
     outline-offset: 2px;
@@ -351,3 +354,66 @@ body {
 .estado-confirmada { background: var(--ub-estado-confirmada); color: var(--ub-estado-confirmada-texto); }
 .estado-atendida { background: var(--ub-estado-atendida); color: var(--ub-estado-atendida-texto); }
 .estado-cancelada { background: var(--ub-estado-cancelada); color: var(--ub-estado-cancelada-texto); }
+
+/* ------------------------------- Agendar ------------------------------ */
+
+.formulario h2 {
+    margin: 8px 0 12px;
+    color: var(--ub-acento);
+}
+
+.fila {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 0 16px;
+}
+
+.etiqueta {
+    margin: 0;
+    font-weight: 600;
+}
+
+.horas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.hora {
+    font: inherit;
+    min-width: 110px;
+    padding: 10px 12px;
+    border: 1px solid var(--ub-borde);
+    border-radius: 8px;
+    background: var(--ub-superficie);
+    color: var(--ub-superficie-texto);
+    cursor: pointer;
+}
+
+.hora:hover {
+    background: var(--ub-superficie-variante);
+}
+
+.hora[aria-pressed="true"] {
+    border-color: var(--ub-acento);
+    background: var(--ub-acento);
+    color: var(--ub-acento-texto);
+    font-weight: 600;
+}
+
+.hora:focus-visible {
+    outline: 3px solid var(--ub-acento);
+    outline-offset: 2px;
+}
+
+.resumen {
+    margin: 0 0 16px;
+    padding-left: 20px;
+    line-height: 2;
+}
+
+.acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}

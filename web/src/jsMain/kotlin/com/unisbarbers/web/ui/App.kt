@@ -10,6 +10,8 @@ import com.unisbarbers.web.api.ServicioCatalogo
 import com.unisbarbers.web.api.ServicioCitas
 import com.unisbarbers.web.api.Sesion
 import com.unisbarbers.web.catalogo.ControladorCatalogo
+import com.unisbarbers.web.citas.ControladorAgendar
+import com.unisbarbers.web.comun.Mensajes
 import com.unisbarbers.web.login.ControladorLogin
 import com.unisbarbers.web.navegacion.Navegacion
 import com.unisbarbers.web.navegacion.Seccion
@@ -43,17 +45,21 @@ fun App(login: ControladorLogin, registro: ControladorRegistro, dependencias: De
     } else {
         // key: al cambiar de usuario se reinicia la sección elegida
         androidx.compose.runtime.key(sesion.usuarioId) {
-            Marco(sesion, dependencias, onCerrarSesion = { modoRegistro = false; login.cerrarSesion() })
+            Marco(
+                sesion, dependencias,
+                onCerrarSesion = { modoRegistro = false; login.cerrarSesion() },
+                onExpirar = { modoRegistro = false; login.cerrarSesion(Mensajes.SESION_EXPIRADA) },
+            )
         }
     }
 }
 
 /** Estructura común de la sesión: barra superior con menú del rol + contenido. */
 @Composable
-private fun Marco(sesion: Sesion, dependencias: Dependencias, onCerrarSesion: () -> Unit) {
+private fun Marco(sesion: Sesion, dependencias: Dependencias, onCerrarSesion: () -> Unit, onExpirar: () -> Unit) {
     var seccion by remember { mutableStateOf(Navegacion.inicial(sesion.rol)) }
-    var servicioElegido by remember { mutableStateOf<Int?>(null) }
     val catalogo = remember { ControladorCatalogo(dependencias.catalogo) }
+    val agendar = remember { ControladorAgendar(dependencias.catalogo, dependencias.citas, sesion, alExpirar = onExpirar) }
     val actual = Navegacion.permitida(sesion.rol, seccion)
 
     Header({ classes("barra") }) {
@@ -90,9 +96,11 @@ private fun Marco(sesion: Sesion, dependencias: Dependencias, onCerrarSesion: ()
         H1({ classes("titulo-seccion") }) { Text(actual.titulo) }
         when (actual) {
             Seccion.CATALOGO -> PantallaCatalogo(catalogo) { servicioId ->
-                servicioElegido = servicioId
+                agendar.nuevaCita()
+                agendar.elegirServicio(servicioId)
                 seccion = Seccion.AGENDAR
             }
+            Seccion.AGENDAR -> PantallaAgendar(agendar) { agendar.nuevaCita(); seccion = Seccion.MIS_CITAS }
             else -> EnConstruccion(actual)
         }
     }

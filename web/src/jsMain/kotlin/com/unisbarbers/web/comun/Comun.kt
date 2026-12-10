@@ -67,3 +67,10 @@ object Formato {
         return (y + y / 4 - y / 100 + y / 400 + t[mes - 1] + dia) % 7
     }
 }
+
+/** Desfase de Colombia respecto a UTC (no tiene horario de verano). Igual que ZONA_HORARIA del backend. */
+private const val DESFASE_COLOMBIA_MS = -5 * 60 * 60 * 1000.0
+
+/** Fecha "AAAA-MM-DD" en Colombia, sin depender de la zona horaria del navegador. */
+fun fechaColombia(epochMs: Double = kotlin.js.Date.now()): String =
+    kotlin.js.Date(epochMs + DESFASE_COLOMBIA_MS).toISOString().substring(0, 10)
