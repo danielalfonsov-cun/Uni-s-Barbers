@@ -115,6 +115,13 @@
 ```
 **Response `201 Created`:** Objeto `BarberoOut`.
 
+### `PUT /api/v1/barberos/{barbero_id}` **`[ADMIN]`**
+**Request:** Igual a `POST /barberos`.
+```json
+{ "nombre": "Sebastián Gil", "especialidad": "Fade, Navaja y Barba" }
+```
+**Response `200 OK`:** Objeto `BarberoOut` actualizado (conserva su estado `activo`; `404` si no existe).
+
 ### `PATCH /api/v1/barberos/{barbero_id}/estado` **`[ADMIN]`**
 **Request:**
 ```json

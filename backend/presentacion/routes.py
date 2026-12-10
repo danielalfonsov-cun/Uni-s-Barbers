@@ -218,6 +218,23 @@ def crear_barbero(
         raise _traducir_error_dominio(exc) from exc
 
 
+@router.put("/barberos/{barbero_id}", response_model=BarberoOut)
+def actualizar_barbero(
+    barbero_id: int,
+    payload: CrearBarberoRequest,
+    request: Request,
+    _admin: Dict = Depends(requerir_admin),
+):
+    catalogo_service: CatalogoService = request.app.state.catalogo_service
+    try:
+        barbero = catalogo_service.actualizar_barbero(
+            barbero_id, payload.nombre, payload.especialidad
+        )
+        return BarberoOut(**asdict(barbero))
+    except Exception as exc:
+        raise _traducir_error_dominio(exc) from exc
+
+
 @router.patch("/barberos/{barbero_id}/estado", response_model=BarberoOut)
 def cambiar_estado_barbero(
     barbero_id: int,

@@ -37,6 +37,10 @@ class IBarberoRepository(ABC):
     def actualizar_estado(self, barbero_id: int, activo: bool) -> Barbero:
         """Activa o desactiva un barbero existente."""
 
+    @abstractmethod
+    def actualizar(self, barbero_id: int, nombre: str, especialidad: str) -> Barbero:
+        """Actualiza nombre y especialidad de un barbero existente."""
+
 
 class IServicioRepository(ABC):
     @abstractmethod

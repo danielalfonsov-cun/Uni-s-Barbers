@@ -146,6 +146,23 @@ class SqliteBarberoRepository(IBarberoRepository):
             conn.close()
 
 
+    def actualizar(self, barbero_id: int, nombre: str, especialidad: str) -> Barbero:
+        conn = obtener_conexion(self._db_path)
+        try:
+            conn.execute(
+                "UPDATE barberos SET nombre = ?, especialidad = ? WHERE id = ?",
+                (nombre, especialidad, barbero_id),
+            )
+            conn.commit()
+            row = conn.execute(
+                "SELECT id, nombre, especialidad, activo FROM barberos WHERE id = ?",
+                (barbero_id,),
+            ).fetchone()
+            return self._row_a_barbero(row)
+        finally:
+            conn.close()
+
+
 class SqliteServicioRepository(IServicioRepository):
     def __init__(self, db_path: Path = DEFAULT_DB_PATH) -> None:
         self._db_path = db_path

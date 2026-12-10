@@ -47,6 +47,11 @@ class FakeBarberoRepository(IBarberoRepository):
         barbero.activo = activo
         return barbero
 
+    def actualizar(self, barbero_id: int, nombre: str, especialidad: str) -> Barbero:
+        barbero = self._barberos[barbero_id]
+        barbero.nombre, barbero.especialidad = nombre, especialidad
+        return barbero
+
 
 class FakeServicioRepository(IServicioRepository):
     def __init__(self) -> None:

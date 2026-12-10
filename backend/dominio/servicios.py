@@ -114,11 +114,21 @@ class CatalogoService:
         return self._barbero_repo.listar_activos()
 
     def crear_barbero(self, nombre: str, especialidad: str) -> Barbero:
+        self._validar_datos_barbero(nombre, especialidad)
+        return self._barbero_repo.crear(nombre.strip(), especialidad.strip())
+
+    def actualizar_barbero(self, barbero_id: int, nombre: str, especialidad: str) -> Barbero:
+        self._validar_datos_barbero(nombre, especialidad)
+        if self._barbero_repo.obtener_por_id(barbero_id) is None:
+            raise RecursoNoEncontradoError("El barbero solicitado no existe.")
+        return self._barbero_repo.actualizar(barbero_id, nombre.strip(), especialidad.strip())
+
+    @staticmethod
+    def _validar_datos_barbero(nombre: str, especialidad: str) -> None:
         if not nombre or len(nombre.strip()) < 2:
             raise ReglaNegocioError("El nombre del barbero es obligatorio.")
         if not especialidad or len(especialidad.strip()) < 3:
             raise ReglaNegocioError("La especialidad del barbero es obligatoria.")
-        return self._barbero_repo.crear(nombre.strip(), especialidad.strip())
 
     def cambiar_estado_barbero(self, barbero_id: int, activo: bool) -> Barbero:
         barbero = self._barbero_repo.obtener_por_id(barbero_id)
