@@ -30,14 +30,29 @@ class FakeBarberoRepository(IBarberoRepository):
     def listar_activos(self) -> List[Barbero]:
         return [b for b in self._barberos.values() if b.activo]
 
+    def listar_todos(self) -> List[Barbero]:
+        return list(self._barberos.values())
+
     def obtener_por_id(self, barbero_id: int) -> Optional[Barbero]:
         return self._barberos.get(barbero_id)
+
+    def crear(self, nombre: str, especialidad: str) -> Barbero:
+        nuevo_id = max(self._barberos.keys(), default=0) + 1
+        barbero = Barbero(id=nuevo_id, nombre=nombre, especialidad=especialidad, activo=True)
+        self._barberos[nuevo_id] = barbero
+        return barbero
+
+    def actualizar_estado(self, barbero_id: int, activo: bool) -> Barbero:
+        barbero = self._barberos[barbero_id]
+        barbero.activo = activo
+        return barbero
 
 
 class FakeServicioRepository(IServicioRepository):
     def __init__(self) -> None:
         self._servicios = {
-            1: Servicio(id=1, nombre="Corte Clásico", duracion_min=60, precio=25000)
+            1: Servicio(id=1, nombre="Corte Clásico", duracion_min=60, precio=25000),
+            2: Servicio(id=2, nombre="Combo Corte + Barba", duracion_min=60, precio=42000),
         }
 
     def listar_todos(self) -> List[Servicio]:
@@ -46,10 +61,24 @@ class FakeServicioRepository(IServicioRepository):
     def obtener_por_id(self, servicio_id: int) -> Optional[Servicio]:
         return self._servicios.get(servicio_id)
 
+    def crear(self, nombre: str, duracion_min: int, precio: int) -> Servicio:
+        nuevo_id = max(self._servicios.keys(), default=0) + 1
+        servicio = Servicio(id=nuevo_id, nombre=nombre, duracion_min=duracion_min, precio=precio)
+        self._servicios[nuevo_id] = servicio
+        return servicio
+
+    def actualizar(
+        self, servicio_id: int, nombre: str, duracion_min: int, precio: int
+    ) -> Servicio:
+        servicio = Servicio(id=servicio_id, nombre=nombre, duracion_min=duracion_min, precio=precio)
+        self._servicios[servicio_id] = servicio
+        return servicio
+
 
 class FakeCitaRepository(ICitaRepository):
-    def __init__(self) -> None:
+    def __init__(self, servicio_repo: FakeServicioRepository) -> None:
         self._citas: List[Cita] = []
+        self._servicio_repo = servicio_repo
 
     def existe_cita_activa(self, barbero_id: int, fecha: str, hora: str) -> bool:
         return any(
@@ -76,6 +105,9 @@ class FakeCitaRepository(ICitaRepository):
         fecha: str,
         hora: str,
     ) -> Cita:
+        servicio = self._servicio_repo.obtener_por_id(servicio_id)
+        precio = servicio.precio if servicio else 25000
+        nombre_srv = servicio.nombre if servicio else "Corte Clásico"
         nueva = Cita(
             id=len(self._citas) + 1,
             cliente_nombre=cliente_nombre,
@@ -86,8 +118,8 @@ class FakeCitaRepository(ICitaRepository):
             hora=hora,
             estado="PENDIENTE",
             barbero_nombre="Carlos Mendoza",
-            servicio_nombre="Corte Clásico",
-            servicio_precio=25000,
+            servicio_nombre=nombre_srv,
+            servicio_precio=precio,
         )
         self._citas.append(nueva)
         return nueva
@@ -98,7 +130,14 @@ class FakeCitaRepository(ICitaRepository):
         barbero_id: Optional[int] = None,
         estado: Optional[str] = None,
     ) -> List[Cita]:
-        return list(self._citas)
+        resultado = list(self._citas)
+        if fecha is not None:
+            resultado = [c for c in resultado if c.fecha == fecha]
+        if barbero_id is not None:
+            resultado = [c for c in resultado if c.barbero_id == barbero_id]
+        if estado is not None:
+            resultado = [c for c in resultado if c.estado == estado]
+        return resultado
 
     def obtener_por_id(self, cita_id: int) -> Optional[Cita]:
         return next((c for c in self._citas if c.id == cita_id), None)
@@ -114,7 +153,7 @@ def _crear_servicios_prueba():
     hoy_fijo = lambda: date(2026, 12, 10)
     barbero_repo = FakeBarberoRepository()
     servicio_repo = FakeServicioRepository()
-    cita_repo = FakeCitaRepository()
+    cita_repo = FakeCitaRepository(servicio_repo)
     agendamiento = AgendamientoService(cita_repo, barbero_repo, servicio_repo, hoy_fn=hoy_fijo)
     disponibilidad = GeneradorDisponibilidadService(barbero_repo, cita_repo, hoy_fn=hoy_fijo)
     return agendamiento, disponibilidad
@@ -173,7 +212,6 @@ def test_transiciones_de_estado_validas_e_invalidas():
     agendamiento, _ = _crear_servicios_prueba()
     cita = agendamiento.generar_cita("Juan Pérez", "3001111111", 1, 1, "2026-12-15", "15:00")
 
-    # No puede saltar de PENDIENTE directo a ATENDIDA
     with pytest.raises(ReglaNegocioError):
         agendamiento.cambiar_estado(cita.id, "ATENDIDA")
 
@@ -183,6 +221,26 @@ def test_transiciones_de_estado_validas_e_invalidas():
     atendida = agendamiento.cambiar_estado(cita.id, "ATENDIDA")
     assert atendida.estado == "ATENDIDA"
 
-    # Estado final no permite cambios
     with pytest.raises(ReglaNegocioError):
         agendamiento.cambiar_estado(cita.id, "CANCELADA")
+
+
+def test_resumen_diario_calcula_conteos_e_ingresos_correctamente():
+    agendamiento, _ = _crear_servicios_prueba()
+    c1 = agendamiento.generar_cita("Ana", "3001111111", 1, 1, "2026-12-15", "09:00")  # 25000
+    c2 = agendamiento.generar_cita("Luis", "3002222222", 1, 2, "2026-12-15", "10:00")  # 42000
+    c3 = agendamiento.generar_cita("Sofía", "3003333333", 1, 1, "2026-12-15", "11:00")  # cancelada
+
+    agendamiento.cambiar_estado(c1.id, "CONFIRMADA")
+    agendamiento.cambiar_estado(c1.id, "ATENDIDA")
+    agendamiento.cambiar_estado(c2.id, "CONFIRMADA")
+    agendamiento.cambiar_estado(c3.id, "CANCELADA")
+
+    resumen = agendamiento.obtener_resumen_diario("2026-12-15")
+    assert resumen.total_citas == 3
+    assert resumen.pendientes == 0
+    assert resumen.confirmadas == 1
+    assert resumen.atendidas == 1
+    assert resumen.canceladas == 1
+    assert resumen.ingresos_atendidos == 25000
+    assert resumen.ingresos_proyectados == 67000

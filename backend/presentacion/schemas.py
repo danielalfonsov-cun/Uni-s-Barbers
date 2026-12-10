@@ -9,6 +9,12 @@ class LoginRequest(BaseModel):
     password: str = Field(..., examples=["admin123"])
 
 
+class RegisterRequest(BaseModel):
+    nombre: str = Field(..., min_length=2, examples=["Carlos Gómez"])
+    email: str = Field(..., examples=["carlos.gomez@correo.com"])
+    password: str = Field(..., min_length=6, examples=["clave123"])
+
+
 class LoginResponse(BaseModel):
     usuario_id: int
     nombre: str
@@ -24,11 +30,26 @@ class ServicioOut(BaseModel):
     precio: int
 
 
+class CrearServicioRequest(BaseModel):
+    nombre: str = Field(..., min_length=3, examples=["Corte + Mascarilla"])
+    duracion_min: int = Field(default=60, ge=1, le=240, examples=[60])
+    precio: int = Field(..., gt=0, examples=[38000])
+
+
 class BarberoOut(BaseModel):
     id: int
     nombre: str
     especialidad: str
     activo: bool
+
+
+class CrearBarberoRequest(BaseModel):
+    nombre: str = Field(..., min_length=2, examples=["Sebastián Gil"])
+    especialidad: str = Field(..., min_length=3, examples=["Fade y Navaja"])
+
+
+class CambiarEstadoBarberoRequest(BaseModel):
+    activo: bool = Field(..., examples=[False])
 
 
 class DisponibilidadOut(BaseModel):
@@ -62,3 +83,14 @@ class CitaOut(BaseModel):
     fecha: str
     hora: str
     estado: str
+
+
+class ResumenDiarioOut(BaseModel):
+    fecha: str
+    total_citas: int
+    pendientes: int
+    confirmadas: int
+    atendidas: int
+    canceladas: int
+    ingresos_atendidos: int
+    ingresos_proyectados: int

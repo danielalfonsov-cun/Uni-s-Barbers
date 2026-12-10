@@ -37,14 +37,22 @@ class ReglaNegocioError(ErrorDominio):
 
 
 class CredencialesInvalidasError(ErrorDominio):
-    """Credenciales de autenticación incorrectas (HTTP 401)."""
+    """Credenciales o token de autenticación inválidos (HTTP 401)."""
+
+
+class AccesoDenegadoError(ErrorDominio):
+    """El usuario autenticado no tiene el rol requerido (HTTP 403)."""
 
 
 class RecursoNoEncontradoError(ErrorDominio):
     """Entidad solicitada inexistente (HTTP 404)."""
 
 
-class ConflictoHorarioError(ErrorDominio):
+class ConflictoRecursoError(ErrorDominio):
+    """Conflicto por recurso duplicado, como correo ya registrado (HTTP 409)."""
+
+
+class ConflictoHorarioError(ConflictoRecursoError):
     """Intento de solapar una cita en una franja ya ocupada (HTTP 409)."""
 
 
@@ -86,3 +94,15 @@ class Cita:
     barbero_nombre: str = ""
     servicio_nombre: str = ""
     servicio_precio: int = 0
+
+
+@dataclass
+class ResumenDiario:
+    fecha: str
+    total_citas: int
+    pendientes: int
+    confirmadas: int
+    atendidas: int
+    canceladas: int
+    ingresos_atendidos: int
+    ingresos_proyectados: int

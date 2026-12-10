@@ -1,6 +1,6 @@
 # Diagramas Arquitectónicos — Modelo 4+1 Vistas (UML)
 
-Responsable principal: **Integrante 3** (apoyo de todo el equipo).
+Responsable principal: **Jonathan (Integrante 3)** (apoyo de todo el equipo).
 
 Colocar aquí los diagramas exportados (PNG/SVG + archivos fuente `.drawio` o `.mmd`):
 1. `01_vista_logica_clases.png` — Diagrama de Clases Conceptual (`Usuario`, `Barbero`, `Servicio`, `Cita`).

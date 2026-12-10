@@ -7,9 +7,11 @@ from typing import Optional
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from dominio.seguridad import TokenService
 from dominio.servicios import (
     AgendamientoService,
     AuthService,
+    CatalogoService,
     GeneradorDisponibilidadService,
 )
 from presentacion.routes import router as api_v1_router
@@ -22,7 +24,7 @@ from repositorio.sqlite_repos import (
 )
 
 
-def crear_app(db_path: Optional[Path] = None) -> FastAPI:
+def crear_app(db_path: Optional[Path] = None, secret_key: Optional[str] = None) -> FastAPI:
     ruta_bd = db_path or DEFAULT_DB_PATH
 
     @asynccontextmanager
@@ -31,12 +33,13 @@ def crear_app(db_path: Optional[Path] = None) -> FastAPI:
         yield
 
     app = FastAPI(
-        title="Generador de Citas para Barbería — API REST",
+        title="Uni's Barbers — Generador de Citas API REST",
         description=(
             "Backend central en 3 capas (Presentación, Dominio, Repositorio) "
-            "para los clientes Web, Escritorio (Java) y Móvil (Kotlin)."
+            "con Inversión de Dependencias (SOLID), seguridad RBAC (HMAC-SHA256) "
+            "y TDD para Web (HTML/JS), Escritorio (Java) y Móvil (Kotlin)."
         ),
-        version="1.0.0",
+        version="1.1.0",
         lifespan=lifespan,
     )
 
@@ -59,7 +62,9 @@ def crear_app(db_path: Optional[Path] = None) -> FastAPI:
     app.state.barbero_repo = barbero_repo
     app.state.servicio_repo = servicio_repo
     app.state.cita_repo = cita_repo
+    app.state.token_service = TokenService(secret=secret_key)
     app.state.auth_service = AuthService(usuario_repo)
+    app.state.catalogo_service = CatalogoService(barbero_repo, servicio_repo)
     app.state.disponibilidad_service = GeneradorDisponibilidadService(barbero_repo, cita_repo)
     app.state.agendamiento_service = AgendamientoService(
         cita_repo, barbero_repo, servicio_repo

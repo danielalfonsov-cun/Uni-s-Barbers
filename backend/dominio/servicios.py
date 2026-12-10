@@ -1,17 +1,20 @@
 """Servicios de la Capa de Dominio (lógica de negocio pura, apta para TDD - G6.pdf)."""
 
 from datetime import date
-import hashlib
 from typing import Callable, List, Optional
 
 from dominio.entidades import (
+    Barbero,
     Cita,
     ConflictoHorarioError,
+    ConflictoRecursoError,
     CredencialesInvalidasError,
     ESTADOS_VALIDOS,
     HORAS_LABORALES,
     RecursoNoEncontradoError,
     ReglaNegocioError,
+    ResumenDiario,
+    Servicio,
     TRANSICIONES_ESTADO,
     Usuario,
 )
@@ -21,16 +24,20 @@ from dominio.interfaces import (
     IServicioRepository,
     IUsuarioRepository,
 )
+from dominio.seguridad import hash_password
 
 
-def _validar_fecha_no_pasada(fecha_str: str, hoy_fn: Callable[[], date]) -> None:
+def _validar_formato_fecha(fecha_str: str) -> date:
     try:
-        fecha_obj = date.fromisoformat(fecha_str)
+        return date.fromisoformat(fecha_str)
     except ValueError as exc:
         raise ReglaNegocioError(
             "Formato de fecha inválido. Use YYYY-MM-DD (ej. 2026-12-18)."
         ) from exc
 
+
+def _validar_fecha_no_pasada(fecha_str: str, hoy_fn: Callable[[], date]) -> None:
+    fecha_obj = _validar_formato_fecha(fecha_str)
     if fecha_obj < hoy_fn():
         raise ReglaNegocioError("No se puede consultar ni agendar en una fecha pasada.")
 
@@ -45,11 +52,86 @@ class AuthService:
         if usuario is None:
             raise CredencialesInvalidasError("Credenciales inválidas")
 
-        password_hash = hashlib.sha256(password.encode("utf-8")).hexdigest()
-        if usuario.password_hash != password_hash:
+        if usuario.password_hash != hash_password(password):
             raise CredencialesInvalidasError("Credenciales inválidas")
 
         return usuario
+
+    def registrar_cliente(self, nombre: str, email: str, password: str) -> Usuario:
+        nombre_limpio = nombre.strip()
+        email_limpio = email.strip().lower()
+
+        if len(nombre_limpio) < 2:
+            raise ReglaNegocioError("El nombre debe tener al menos 2 caracteres.")
+        if "@" not in email_limpio or "." not in email_limpio.split("@")[-1]:
+            raise ReglaNegocioError("El correo electrónico no tiene un formato válido.")
+        if len(password) < 6:
+            raise ReglaNegocioError("La contraseña debe tener al menos 6 caracteres.")
+
+        if self._usuario_repo.buscar_por_email(email_limpio) is not None:
+            raise ConflictoRecursoError("Ya existe una cuenta registrada con ese correo.")
+
+        return self._usuario_repo.crear(
+            nombre=nombre_limpio,
+            email=email_limpio,
+            password_hash=hash_password(password),
+            rol="CLIENTE",
+        )
+
+
+class CatalogoService:
+    """Gestiona barberos y servicios con validaciones de dominio."""
+
+    def __init__(
+        self,
+        barbero_repo: IBarberoRepository,
+        servicio_repo: IServicioRepository,
+    ) -> None:
+        self._barbero_repo = barbero_repo
+        self._servicio_repo = servicio_repo
+
+    def listar_barberos(self, incluir_inactivos: bool = False) -> List[Barbero]:
+        if incluir_inactivos:
+            return self._barbero_repo.listar_todos()
+        return self._barbero_repo.listar_activos()
+
+    def crear_barbero(self, nombre: str, especialidad: str) -> Barbero:
+        if not nombre or len(nombre.strip()) < 2:
+            raise ReglaNegocioError("El nombre del barbero es obligatorio.")
+        if not especialidad or len(especialidad.strip()) < 3:
+            raise ReglaNegocioError("La especialidad del barbero es obligatoria.")
+        return self._barbero_repo.crear(nombre.strip(), especialidad.strip())
+
+    def cambiar_estado_barbero(self, barbero_id: int, activo: bool) -> Barbero:
+        barbero = self._barbero_repo.obtener_por_id(barbero_id)
+        if barbero is None:
+            raise RecursoNoEncontradoError("El barbero solicitado no existe.")
+        return self._barbero_repo.actualizar_estado(barbero_id, activo)
+
+    def listar_servicios(self) -> List[Servicio]:
+        return self._servicio_repo.listar_todos()
+
+    def crear_servicio(self, nombre: str, duracion_min: int, precio: int) -> Servicio:
+        self._validar_datos_servicio(nombre, duracion_min, precio)
+        return self._servicio_repo.crear(nombre.strip(), duracion_min, precio)
+
+    def actualizar_servicio(
+        self, servicio_id: int, nombre: str, duracion_min: int, precio: int
+    ) -> Servicio:
+        self._validar_datos_servicio(nombre, duracion_min, precio)
+        existente = self._servicio_repo.obtener_por_id(servicio_id)
+        if existente is None:
+            raise RecursoNoEncontradoError("El servicio solicitado no existe.")
+        return self._servicio_repo.actualizar(servicio_id, nombre.strip(), duracion_min, precio)
+
+    @staticmethod
+    def _validar_datos_servicio(nombre: str, duracion_min: int, precio: int) -> None:
+        if not nombre or len(nombre.strip()) < 3:
+            raise ReglaNegocioError("El nombre del servicio debe tener al menos 3 caracteres.")
+        if duracion_min <= 0 or duracion_min > 240:
+            raise ReglaNegocioError("La duración debe estar entre 1 y 240 minutos.")
+        if precio <= 0:
+            raise ReglaNegocioError("El precio del servicio debe ser mayor a cero.")
 
 
 class GeneradorDisponibilidadService:
@@ -136,6 +218,8 @@ class AgendamientoService:
         barbero_id: Optional[int] = None,
         estado: Optional[str] = None,
     ) -> List[Cita]:
+        if fecha is not None:
+            _validar_formato_fecha(fecha)
         if estado is not None and estado not in ESTADOS_VALIDOS:
             raise ReglaNegocioError(f"Estado inválido: {estado}.")
         return self._cita_repo.listar(fecha=fecha, barbero_id=barbero_id, estado=estado)
@@ -155,3 +239,25 @@ class AgendamientoService:
             )
 
         return self._cita_repo.actualizar_estado(cita_id, nuevo_estado)
+
+    def obtener_resumen_diario(self, fecha: str) -> ResumenDiario:
+        _validar_formato_fecha(fecha)
+        citas = self._cita_repo.listar(fecha=fecha)
+
+        pendientes = sum(1 for c in citas if c.estado == "PENDIENTE")
+        confirmadas = sum(1 for c in citas if c.estado == "CONFIRMADA")
+        atendidas = sum(1 for c in citas if c.estado == "ATENDIDA")
+        canceladas = sum(1 for c in citas if c.estado == "CANCELADA")
+        ingresos_atendidos = sum(c.servicio_precio for c in citas if c.estado == "ATENDIDA")
+        ingresos_proyectados = sum(c.servicio_precio for c in citas if c.estado != "CANCELADA")
+
+        return ResumenDiario(
+            fecha=fecha,
+            total_citas=len(citas),
+            pendientes=pendientes,
+            confirmadas=confirmadas,
+            atendidas=atendidas,
+            canceladas=canceladas,
+            ingresos_atendidos=ingresos_atendidos,
+            ingresos_proyectados=ingresos_proyectados,
+        )
