@@ -14,14 +14,14 @@ Sistema multiplataforma integrado desarrollado para la asignatura **Arquitectura
 
 ## Estructura del Monorepo y Distribución de Roles (4 Integrantes)
 
-| Carpeta | Tecnología | Rol Responsable | Rama Git |
+| Carpeta | Tecnología | Integrante y Rol Responsable | Rama Git |
 | :--- | :--- | :--- | :--- |
-| `/backend` y `/database` | Python 3.11+, FastAPI, SQLite, PyTest | **Integrante 1** (Arquitecto & Backend Lead) | `Daniel` / `Brian` / `Santiago` / `Jonathan` (según asignación) |
-| `/web` | HTML5, CSS3, JavaScript (Fetch API) | **Integrante 2** (Frontend Web & IEEE Lead) | Rama personal asignada |
-| `/desktop` | Java 17+, Swing, `HttpClient`, Gson (`.jar`) | **Integrante 3** (Desktop & Diagramas 4+1 Lead) | Rama personal asignada |
-| `/mobile` | Kotlin, Android Studio, Retrofit (`.apk`) | **Integrante 4** (Mobile & QA/Video Lead) | Rama personal asignada |
-| `/docs` | Contrato API, ADRs, Diagramas UML 4+1 | Compartido (ver matriz de roles) | Pull Requests a `main` |
-| `/releases` | Instaladores compilados (`.jar` y `.apk`) | Integrantes 3 y 4 | Pull Requests a `main` |
+| `/backend` y `/database` | Python 3.11+, FastAPI, SQLite, PyTest | **Daniel** — Integrante 1 (Arquitecto & Backend Lead) | `Daniel` |
+| `/web` | HTML5, CSS3, JavaScript (Fetch API) | **Santiago** — Integrante 2 (Frontend Web & IEEE Lead) | `Santiago` |
+| `/desktop` | Java 17+, Swing, `HttpClient`, Gson (`.jar`) | **Jonathan** — Integrante 3 (Desktop & Diagramas 4+1 Lead) | `Jonathan` |
+| `/mobile` | Kotlin, Android Studio, Retrofit (`.apk`) | **Brian** — Integrante 4 (Mobile & QA/Video Lead) | `Brian` |
+| `/docs` | Contrato API, ADRs, Diagramas UML 4+1 | Compartido (ADRs: Daniel · Diagramas 4+1: Jonathan) | Pull Requests a `main` |
+| `/releases` | Instaladores compilados (`.jar` y `.apk`) | **Jonathan** (`.jar`) y **Brian** (`.apk`) | Pull Requests a `main` |
 
 > **Ramas personales ya creadas en el repositorio:** `Daniel`, `Brian`, `Santiago` y `Jonathan`.
 

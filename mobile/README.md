@@ -1,6 +1,6 @@
-# Entorno Móvil — Integrante 4 (Kotlin Android -> `.apk`)
+# Entorno Móvil — Brian (Integrante 4 · Kotlin Android -> `.apk`)
 
-- **Rama Git:** Tu rama personal (`Daniel`, `Brian`, `Santiago` o `Jonathan`) → Pull Request a `main`
+- **Rama Git:** `Brian` → Pull Request a `main` (revisa y fusiona Daniel)
 - **Contrato API:** Ver [`../docs/api-contract.md`](../docs/api-contract.md)
 - **Stack:** Kotlin, Android Studio, Retrofit 2 + Gson, Coroutines.
 - **URL Base en Emulador Android:** `http://10.0.2.2:8000/api/v1/` (recordar permiso `INTERNET` y `android:usesCleartextTraffic="true"` para pruebas HTTP locales).
