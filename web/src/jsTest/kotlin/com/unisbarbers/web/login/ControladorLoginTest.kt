@@ -109,6 +109,27 @@ class ControladorLoginTest {
     }
 
     @Test
+    fun iniciarSesionDirectamenteLaGuarda() {
+        val (controlador, _, repositorio) = crear()
+
+        controlador.iniciarSesion(sesion)
+
+        assertEquals(sesion, controlador.estado.value.sesion)
+        assertEquals(sesion, repositorio.cargar())
+    }
+
+    @Test
+    fun cerrarSesionPorExpiracionExplicaElMotivo() {
+        val (controlador) = crear()
+        controlador.iniciarSesion(sesion)
+
+        controlador.cerrarSesion("Tu sesión expiró. Ingresa de nuevo.")
+
+        assertNull(controlador.estado.value.sesion)
+        assertEquals("Tu sesión expiró. Ingresa de nuevo.", controlador.estado.value.mensajeError)
+    }
+
+    @Test
     fun cerrarSesionVuelveAlFormulario() = runTest {
         val (controlador, _, repositorio) = crear()
         controlador.cambiarEmail("cliente@barberia.com")

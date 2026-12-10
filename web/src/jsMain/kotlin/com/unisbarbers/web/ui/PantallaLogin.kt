@@ -4,9 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
-import com.unisbarbers.web.api.Sesion
 import com.unisbarbers.web.login.ControladorLogin
 import com.unisbarbers.web.login.EstadoLogin
+import com.unisbarbers.web.registro.ControladorRegistro
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.web.attributes.ButtonType
 import org.jetbrains.compose.web.attributes.disabled
@@ -17,29 +17,42 @@ import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.EmailInput
 import org.jetbrains.compose.web.dom.Form
 import org.jetbrains.compose.web.dom.H1
-import org.jetbrains.compose.web.dom.Label
 import org.jetbrains.compose.web.dom.Main
 import org.jetbrains.compose.web.dom.P
 import org.jetbrains.compose.web.dom.PasswordInput
-import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
+import org.jetbrains.compose.web.dom.TextInput
 
+/** Pantalla de acceso: login o registro de cliente nuevo. */
 @Composable
-fun App(controlador: ControladorLogin) {
-    val estado by controlador.estado.collectAsState()
-    val sesion = estado.sesion
-
-    Main({ classes("pagina") }) {
+fun PantallaAcceso(
+    login: ControladorLogin,
+    registro: ControladorRegistro,
+    modoRegistro: Boolean,
+    onCambiarModo: (Boolean) -> Unit,
+) {
+    Main({ classes("pagina-acceso") }) {
         Div({ classes("tarjeta") }) {
             Div({ classes("poste"); attr("aria-hidden", "true") })
             H1({ classes("marca") }) { Text("Uni's Barbers") }
 
-            if (sesion == null) {
-                FormularioLogin(estado, controlador)
+            if (modoRegistro) {
+                FormularioRegistro(registro)
+                EnlaceModo("¿Ya tienes cuenta?", "Ingresa") { onCambiarModo(false) }
             } else {
-                Bienvenida(sesion, onCerrarSesion = controlador::cerrarSesion)
+                val estado by login.estado.collectAsState()
+                FormularioLogin(estado, login)
+                EnlaceModo("¿No tienes cuenta?", "Regístrate") { onCambiarModo(true) }
             }
         }
+    }
+}
+
+@Composable
+private fun EnlaceModo(pregunta: String, accion: String, onClick: () -> Unit) {
+    P({ classes("cambio-modo") }) {
+        Text("$pregunta ")
+        Button({ type(ButtonType.Button); classes("enlace"); onClick { onClick() } }) { Text(accion) }
     }
 }
 
@@ -64,7 +77,6 @@ private fun FormularioLogin(estado: EstadoLogin, controlador: ControladorLogin) 
                 onInput { controlador.cambiarEmail(it.value) }
             }
         }
-
         Campo(id = "password", etiqueta = "Contraseña", error = estado.errores.password) {
             PasswordInput(estado.password) {
                 id("password")
@@ -74,51 +86,70 @@ private fun FormularioLogin(estado: EstadoLogin, controlador: ControladorLogin) 
             }
         }
 
-        estado.mensajeError?.let { mensaje ->
-            Div({ classes("alerta"); attr("role", "alert") }) { Text(mensaje) }
-        }
+        Alerta(estado.mensajeError)
+        BotonEnviar(estado.cargando, "Ingresar", "Ingresando…")
+    }
+}
 
-        Button({
-            type(ButtonType.Submit)
-            classes("boton", "boton-primario")
-            if (estado.cargando) {
-                disabled()
-                attr("aria-busy", "true")
+@Composable
+private fun FormularioRegistro(controlador: ControladorRegistro) {
+    val estado by controlador.estado.collectAsState()
+    val scope = rememberCoroutineScope()
+    val e = estado.errores
+
+    P({ classes("subtitulo") }) { Text("Crea tu cuenta de cliente") }
+
+    Form(attrs = {
+        attr("novalidate", "")
+        onSubmit { evento ->
+            evento.preventDefault()
+            scope.launch { controlador.enviar() }
+        }
+    }) {
+        Campo("reg-nombre", "Nombre completo", e.nombre) {
+            TextInput(estado.nombre) {
+                id("reg-nombre"); attr("autocomplete", "name")
+                atributosDeError("reg-nombre", e.nombre)
+                onInput { controlador.cambiarNombre(it.value) }
             }
-        }) {
-            Text(if (estado.cargando) "Ingresando…" else "Ingresar")
         }
+        Campo("reg-email", "Correo", e.email) {
+            EmailInput(estado.email) {
+                id("reg-email"); attr("autocomplete", "email")
+                atributosDeError("reg-email", e.email)
+                onInput { controlador.cambiarEmail(it.value) }
+            }
+        }
+        Campo("reg-password", "Contraseña (mínimo 6 caracteres)", e.password) {
+            PasswordInput(estado.password) {
+                id("reg-password"); attr("autocomplete", "new-password")
+                atributosDeError("reg-password", e.password)
+                onInput { controlador.cambiarPassword(it.value) }
+            }
+        }
+        Campo("reg-confirmacion", "Repite la contraseña", e.confirmacion) {
+            PasswordInput(estado.confirmacion) {
+                id("reg-confirmacion"); attr("autocomplete", "new-password")
+                atributosDeError("reg-confirmacion", e.confirmacion)
+                onInput { controlador.cambiarConfirmacion(it.value) }
+            }
+        }
+
+        Alerta(estado.mensajeError)
+        BotonEnviar(estado.cargando, "Crear cuenta", "Creando cuenta…")
     }
 }
 
 @Composable
-private fun Campo(id: String, etiqueta: String, error: String?, entrada: @Composable () -> Unit) {
-    Div({ classes("campo") }) {
-        Label(forId = id) { Text(etiqueta) }
-        entrada()
-        if (error != null) {
-            P({ id("$id-error"); classes("error-campo") }) { Text(error) }
-        }
-    }
-}
-
-private fun org.jetbrains.compose.web.attributes.AttrsScope<*>.atributosDeError(id: String, error: String?) {
-    if (error != null) {
-        attr("aria-invalid", "true")
-        attr("aria-describedby", "$id-error")
-    }
-}
-
-@Composable
-private fun Bienvenida(sesion: Sesion, onCerrarSesion: () -> Unit) {
-    P({ classes("saludo") }) { Text("Hola, ${sesion.nombre}") }
-    P {
-        Span({ classes("chip-rol") }) { Text(if (sesion.rol == "ADMIN") "Administrador" else "Cliente") }
-    }
-    P({ classes("subtitulo") }) { Text("Iniciaste sesión correctamente. Pronto podrás agendar tu cita aquí.") }
+fun BotonEnviar(cargando: Boolean, texto: String, textoCargando: String) {
     Button({
-        type(ButtonType.Button)
-        classes("boton", "boton-secundario")
-        onClick { onCerrarSesion() }
-    }) { Text("Cerrar sesión") }
+        type(ButtonType.Submit)
+        classes("boton", "boton-primario", "boton-ancho")
+        if (cargando) {
+            disabled()
+            attr("aria-busy", "true")
+        }
+    }) {
+        Text(if (cargando) textoCargando else texto)
+    }
 }

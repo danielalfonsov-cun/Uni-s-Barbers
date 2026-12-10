@@ -3,6 +3,7 @@ package com.unisbarbers.web.login
 import com.unisbarbers.web.api.ResultadoLogin
 import com.unisbarbers.web.api.Sesion
 import com.unisbarbers.web.api.ServicioLogin
+import com.unisbarbers.web.comun.Mensajes
 import com.unisbarbers.web.sesion.RepositorioSesion
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -55,18 +56,22 @@ class ControladorLogin(
                 ResultadoLogin.CredencialesInvalidas ->
                     estado.copy(cargando = false, mensajeError = "Correo o contraseña incorrectos.")
                 ResultadoLogin.SinConexion ->
-                    estado.copy(
-                        cargando = false,
-                        mensajeError = "No se pudo conectar con el servidor. Verifica que el backend esté encendido.",
-                    )
+                    estado.copy(cargando = false, mensajeError = Mensajes.SIN_CONEXION)
                 is ResultadoLogin.ErrorServidor ->
                     estado.copy(cargando = false, mensajeError = resultado.mensaje)
             }
         }
     }
 
-    fun cerrarSesion() {
+    /** Usado por el registro: la cuenta nueva entra directamente. */
+    fun iniciarSesion(sesion: Sesion) {
+        sesiones.guardar(sesion)
+        _estado.value = EstadoLogin(sesion = sesion)
+    }
+
+    /** [motivo] se muestra en el formulario (por ejemplo, cuando la sesión expiró). */
+    fun cerrarSesion(motivo: String? = null) {
         sesiones.cerrar()
-        _estado.value = EstadoLogin()
+        _estado.value = EstadoLogin(mensajeError = motivo)
     }
 }

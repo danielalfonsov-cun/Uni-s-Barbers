@@ -1,0 +1,49 @@
+package com.unisbarbers.web.ui
+
+import androidx.compose.runtime.Composable
+import org.jetbrains.compose.web.attributes.AttrsScope
+import org.jetbrains.compose.web.dom.Div
+import org.jetbrains.compose.web.dom.Label
+import org.jetbrains.compose.web.dom.P
+import org.jetbrains.compose.web.dom.Text
+
+/** Etiqueta + control + mensaje de error accesible (aria-describedby). */
+@Composable
+fun Campo(id: String, etiqueta: String, error: String?, entrada: @Composable () -> Unit) {
+    Div({ classes("campo") }) {
+        Label(forId = id) { Text(etiqueta) }
+        entrada()
+        if (error != null) {
+            P({ id("$id-error"); classes("error-campo") }) { Text(error) }
+        }
+    }
+}
+
+/** Marca el control como inválido y lo enlaza con su mensaje de error. */
+fun AttrsScope<*>.atributosDeError(id: String, error: String?) {
+    if (error != null) {
+        attr("aria-invalid", "true")
+        attr("aria-describedby", "$id-error")
+    }
+}
+
+/** Mensaje de error general, anunciado por lectores de pantalla. */
+@Composable
+fun Alerta(mensaje: String?) {
+    if (mensaje != null) {
+        Div({ classes("alerta"); attr("role", "alert") }) { Text(mensaje) }
+    }
+}
+
+/** Mensaje de éxito. */
+@Composable
+fun Aviso(mensaje: String?) {
+    if (mensaje != null) {
+        Div({ classes("aviso"); attr("role", "status") }) { Text(mensaje) }
+    }
+}
+
+@Composable
+fun Cargando(visible: Boolean, texto: String = "Cargando…") {
+    if (visible) P({ classes("cargando"); attr("role", "status") }) { Text(texto) }
+}

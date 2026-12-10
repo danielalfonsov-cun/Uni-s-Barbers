@@ -20,7 +20,7 @@ body {
     line-height: 1.5;
 }
 
-.pagina {
+.pagina-acceso {
     min-height: 100vh;
     display: grid;
     place-items: center;
@@ -104,12 +104,16 @@ body {
 }
 
 .boton {
-    width: 100%;
     font: inherit;
     font-weight: 600;
-    padding: 12px;
+    padding: 10px 16px;
     border-radius: 8px;
     cursor: pointer;
+}
+
+.boton-ancho {
+    width: 100%;
+    padding: 12px;
 }
 
 .boton-primario {
@@ -153,4 +157,39 @@ body {
     color: var(--ub-secundario-texto);
     font-size: 0.875rem;
     font-weight: 600;
+}
+
+.cambio-modo {
+    margin: 20px 0 0;
+    text-align: center;
+    color: var(--ub-superficie-variante-texto);
+}
+
+/* Botón con aspecto de enlace (acción, no navegación a otra URL) */
+.enlace {
+    font: inherit;
+    font-weight: 600;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--ub-acento);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.enlace:focus-visible {
+    outline: 3px solid var(--ub-acento);
+    outline-offset: 2px;
+}
+
+.aviso {
+    margin: 0 0 16px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--ub-estado-atendida);
+    color: var(--ub-estado-atendida-texto);
+}
+
+.cargando {
+    color: var(--ub-superficie-variante-texto);
 }

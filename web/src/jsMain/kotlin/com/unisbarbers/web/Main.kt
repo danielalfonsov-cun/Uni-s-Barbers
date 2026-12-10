@@ -4,6 +4,7 @@ import com.unisbarbers.theme.CssTema
 import com.unisbarbers.web.api.AuthApi
 import com.unisbarbers.web.api.ClienteHttpFetch
 import com.unisbarbers.web.login.ControladorLogin
+import com.unisbarbers.web.registro.ControladorRegistro
 import com.unisbarbers.web.sesion.AlmacenLocalStorage
 import com.unisbarbers.web.sesion.RepositorioSesion
 import com.unisbarbers.web.ui.App
@@ -17,13 +18,13 @@ fun main() {
     aplicarTema()
 
     // Composición de dependencias: aquí se conectan las implementaciones reales.
-    val controlador = ControladorLogin(
-        servicio = AuthApi(API_BASE, ClienteHttpFetch()),
-        sesiones = RepositorioSesion(AlmacenLocalStorage()),
-    )
+    val http = ClienteHttpFetch()
+    val auth = AuthApi(API_BASE, http)
+    val login = ControladorLogin(servicio = auth, sesiones = RepositorioSesion(AlmacenLocalStorage()))
+    val registro = ControladorRegistro(servicio = auth, alIniciarSesion = login::iniciarSesion)
 
     renderComposable(rootElementId = "root") {
-        App(controlador)
+        App(login, registro)
     }
 }
 
