@@ -8,7 +8,7 @@
 ## Qué hace cada rol
 | Rol | Secciones |
 | :--- | :--- |
-| Visitante | Ingresar o **registrarse** como cliente (`POST /auth/login`, `POST /auth/registro`). |
+| Visitante | Ingresar o **registrarse** como cliente (`POST /auth/login`, `POST /auth/register`). |
 | CLIENTE | **Catálogo** (barberos y servicios con precio y duración) · **Agendar cita** (servicio → barbero → fecha → solo horas libres de ese barbero; no deja fechas ni horas pasadas) · **Mis citas** (solo las propias; cancelar las activas). |
 | ADMIN | **Agenda del día** (todas las citas de una fecha, conteo por estado, ingresos, Confirmar / Marcar atendida / Cancelar) · **Barberos y servicios** (crear, editar, activar/desactivar barberos; crear y editar servicios). |
 

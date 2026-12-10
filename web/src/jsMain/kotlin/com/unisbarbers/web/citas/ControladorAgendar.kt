@@ -56,7 +56,7 @@ data class EstadoAgendar(
 
 /**
  * Agendar cita: servicio → barbero → fecha → hora libre → confirmar.
- * Las horas vienen siempre del backend (GET /citas/disponibilidad), que ya excluye
+ * Las horas vienen siempre del backend (GET /disponibilidad), que ya excluye
  * las ocupadas y las que pasaron hoy; el backend vuelve a validar al crear (409/400).
  */
 class ControladorAgendar(
