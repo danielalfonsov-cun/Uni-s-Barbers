@@ -12,7 +12,23 @@
 ## Requisitos
 - **JDK 17 o superior** (por ejemplo Temurin 21). Gradle no hace falta instalarlo: se usa `gradlew`.
 
-## Pruebas del tema (desde la raíz del repositorio)
+## Levantar la web (desde la raíz del repositorio)
+1. Backend encendido en `http://127.0.0.1:8000` (ver `README.md` principal).
+2. Servidor de desarrollo de la web:
+   ```powershell
+   .\gradlew :web:jsBrowserDevelopmentRun --continuous
+   ```
+3. Abrir **http://localhost:8080** — usuarios demo: `cliente@barberia.com` / `cliente123`, `admin@barberia.com` / `admin123`.
+
+## Estructura (capas, G5)
+| Paquete | Responsabilidad |
+| :--- | :--- |
+| `api/` | Cliente REST (`AuthApi`) detrás de la interfaz `ClienteHttp` (implementación real: Fetch API). |
+| `sesion/` | Sesión y token Bearer en `localStorage` (`RepositorioSesion`). |
+| `login/` | Validación del formulario y estado de la pantalla (`ValidadorLogin`, `ControladorLogin`), sin HTML. |
+| `ui/` | Pantallas en Compose HTML; solo dibujan el estado. Colores desde `shared/theme`. |
+
+## Pruebas (TDD, `kotlin.test` en Node)
 ```powershell
-.\gradlew :shared:theme:allTests
+.\gradlew :shared:theme:allTests :web:jsNodeTest
 ```

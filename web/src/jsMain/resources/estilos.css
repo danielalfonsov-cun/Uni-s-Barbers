@@ -1,0 +1,156 @@
+/*
+ * Estilos del sitio web. Los colores NO se escriben aquí: vienen de las variables
+ * --ub-* que Main.kt genera desde shared/theme (TemaBarberia), igual que en la APK
+ * y el escritorio. Ver docs/tema-visual.md.
+ */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--ub-fondo);
+    color: var(--ub-fondo-texto);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+}
+
+.pagina {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px 16px;
+}
+
+.tarjeta {
+    width: 100%;
+    max-width: 400px;
+    background: var(--ub-superficie);
+    color: var(--ub-superficie-texto);
+    border: 1px solid var(--ub-superficie-variante);
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgb(28 27 31 / 0.08);
+    padding: 0 32px 32px;
+    overflow: hidden;
+}
+
+/* Franja del poste de barbería: rojo, blanco y azul */
+.poste {
+    height: 10px;
+    margin: 0 -32px 28px;
+    background: repeating-linear-gradient(
+        -45deg,
+        var(--ub-primario) 0 12px,
+        var(--ub-superficie) 12px 24px,
+        var(--ub-acento) 24px 36px,
+        var(--ub-superficie) 36px 48px
+    );
+}
+
+.marca {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 2rem;
+    letter-spacing: 0.02em;
+    color: var(--ub-primario);
+}
+
+.subtitulo {
+    margin: 4px 0 24px;
+    color: var(--ub-superficie-variante-texto);
+}
+
+.campo {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+}
+
+.campo label {
+    font-weight: 600;
+}
+
+.campo input {
+    font: inherit;
+    padding: 10px 12px;
+    border: 1px solid var(--ub-borde);
+    border-radius: 8px;
+    background: var(--ub-superficie);
+    color: var(--ub-superficie-texto);
+}
+
+.campo input[aria-invalid="true"] {
+    border: 2px solid var(--ub-error);
+}
+
+.error-campo {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--ub-error);
+}
+
+.alerta {
+    margin: 0 0 16px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--ub-estado-cancelada);
+    color: var(--ub-estado-cancelada-texto);
+}
+
+.boton {
+    width: 100%;
+    font: inherit;
+    font-weight: 600;
+    padding: 12px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.boton-primario {
+    border: none;
+    background: var(--ub-primario);
+    color: var(--ub-primario-texto);
+}
+
+.boton-primario:hover:not(:disabled) {
+    filter: brightness(0.9);
+}
+
+.boton:disabled {
+    opacity: 0.7;
+    cursor: progress;
+}
+
+.boton-secundario {
+    background: transparent;
+    border: 1px solid var(--ub-acento);
+    color: var(--ub-acento);
+}
+
+.campo input:focus-visible,
+.boton:focus-visible {
+    outline: 3px solid var(--ub-acento);
+    outline-offset: 2px;
+}
+
+.saludo {
+    margin: 4px 0 8px;
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.chip-rol {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--ub-secundario);
+    color: var(--ub-secundario-texto);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
