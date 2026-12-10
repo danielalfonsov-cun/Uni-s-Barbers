@@ -62,3 +62,16 @@ fun Avatar(nombre: String) {
     val iniciales = nombre.split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }
     org.jetbrains.compose.web.dom.Span({ classes("avatar"); attr("aria-hidden", "true") }) { Text(iniciales) }
 }
+
+// Lista de definición (<dl>/<dt>/<dd>), que Compose HTML no trae: etiqueta → valor, accesible.
+@Composable
+fun Dl(attrs: (org.jetbrains.compose.web.attributes.AttrsScope<org.w3c.dom.HTMLElement>.() -> Unit)? = null, contenido: @Composable () -> Unit) =
+    org.jetbrains.compose.web.dom.TagElement<org.w3c.dom.HTMLElement>("dl", attrs) { contenido() }
+
+@Composable
+fun Dt(contenido: @Composable () -> Unit) =
+    org.jetbrains.compose.web.dom.TagElement<org.w3c.dom.HTMLElement>("dt", null) { contenido() }
+
+@Composable
+fun Dd(attrs: (org.jetbrains.compose.web.attributes.AttrsScope<org.w3c.dom.HTMLElement>.() -> Unit)? = null, contenido: @Composable () -> Unit) =
+    org.jetbrains.compose.web.dom.TagElement<org.w3c.dom.HTMLElement>("dd", attrs) { contenido() }

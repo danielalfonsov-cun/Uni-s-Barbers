@@ -13,23 +13,22 @@ import com.unisbarbers.web.comun.fechaColombia
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.web.attributes.ButtonType
 import org.jetbrains.compose.web.attributes.onSubmit
-import org.jetbrains.compose.web.attributes.selected
 import org.jetbrains.compose.web.attributes.type
-import org.jetbrains.compose.web.attributes.value
+import org.jetbrains.compose.web.dom.Aside
 import org.jetbrains.compose.web.dom.Button
-import org.jetbrains.compose.web.dom.DateInput
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.Form
 import org.jetbrains.compose.web.dom.H2
 import org.jetbrains.compose.web.dom.Li
-import org.jetbrains.compose.web.dom.Option
+import org.jetbrains.compose.web.dom.Ol
 import org.jetbrains.compose.web.dom.P
 import org.jetbrains.compose.web.dom.Section
-import org.jetbrains.compose.web.dom.Select
+import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.TelInput
 import org.jetbrains.compose.web.dom.Text
 import org.jetbrains.compose.web.dom.TextInput
-import org.jetbrains.compose.web.dom.Ul
+
+private val PASOS = listOf("Servicio", "Barbero", "Fecha y hora", "Tus datos")
 
 @Composable
 fun PantallaAgendar(controlador: ControladorAgendar, onVerMisCitas: () -> Unit) {
@@ -45,82 +44,151 @@ fun PantallaAgendar(controlador: ControladorAgendar, onVerMisCitas: () -> Unit) 
 }
 
 @Composable
+private fun Pasos(actual: Int) {
+    Ol({ classes("pasos"); attr("aria-label", "Progreso") }) {
+        PASOS.forEachIndexed { i, nombre ->
+            val n = i + 1
+            Li({
+                classes("paso", when { n < actual -> "paso-hecho"; n == actual -> "paso-actual"; else -> "paso-pendiente" })
+                if (n == actual) attr("aria-current", "step")
+            }) {
+                Span({ classes("paso-numero"); attr("aria-hidden", "true") }) { Text(if (n < actual) "✓" else n.toString()) }
+                Span({ classes("paso-nombre") }) { Text(nombre) }
+            }
+        }
+    }
+}
+
+@Composable
 private fun FormularioAgendar(estado: EstadoAgendar, controlador: ControladorAgendar) {
     val scope = rememberCoroutineScope()
     val e = estado.errores
     Cargando(estado.cargando)
+    Pasos(estado.pasoActual)
 
     Form(attrs = {
-        classes("panel", "formulario")
+        classes("agendar")
         attr("novalidate", "")
         onSubmit { evento -> evento.preventDefault(); scope.launch { controlador.confirmar() } }
     }) {
-        H2 { Text("1. ¿Qué te vas a hacer?") }
-        Campo("ag-servicio", "Servicio", e.servicio) {
-            Select({
-                id("ag-servicio"); atributosDeError("ag-servicio", e.servicio)
-                onChange { ev -> ev.value?.toIntOrNull()?.let { controlador.elegirServicio(it) } }
-            }) {
-                Option("", { if (estado.servicioId == null) selected() }) { Text("Elige un servicio") }
-                estado.servicios.forEach { s ->
-                    Option(s.id.toString(), { if (s.id == estado.servicioId) selected() }) {
-                        Text("${s.nombre} · ${Formato.duracion(s.duracionMin)} · ${Formato.precio(s.precio)}")
+        Div({ classes("agendar-pasos") }) {
+            Section({ classes("panel") }) {
+                H2({ id("ag-servicio-titulo") }) { Text("1. ¿Qué te vas a hacer?") }
+                Div({ id("ag-servicio"); classes("opciones"); attr("role", "group"); attr("aria-labelledby", "ag-servicio-titulo") }) {
+                    estado.servicios.forEach { s ->
+                        Opcion(seleccionada = s.id == estado.servicioId, onClick = { controlador.elegirServicio(s.id) }) {
+                            Span({ classes("opcion-titulo") }) { Text(s.nombre) }
+                            Span({ classes("opcion-detalle") }) { Text("⏱ ${Formato.duracion(s.duracionMin)}") }
+                            Span({ classes("opcion-precio") }) { Text(Formato.precio(s.precio)) }
+                        }
+                    }
+                }
+                ErrorDe("ag-servicio", e.servicio)
+            }
+
+            Section({ classes("panel") }) {
+                H2({ id("ag-barbero-titulo") }) { Text("2. ¿Con quién?") }
+                Div({ id("ag-barbero"); classes("opciones"); attr("role", "group"); attr("aria-labelledby", "ag-barbero-titulo") }) {
+                    estado.barberos.forEach { b ->
+                        Opcion(seleccionada = b.id == estado.barberoId, onClick = { scope.launch { controlador.elegirBarbero(b.id) } }) {
+                            Div({ classes("persona") }) {
+                                Avatar(b.nombre)
+                                Div {
+                                    Span({ classes("opcion-titulo") }) { Text(b.nombre) }
+                                    Span({ classes("opcion-detalle") }) { Text(b.especialidad) }
+                                }
+                            }
+                        }
+                    }
+                }
+                ErrorDe("ag-barbero", e.barbero)
+            }
+
+            Section({ classes("panel") }) {
+                H2 { Text("3. ¿Cuándo?") }
+                Div({ classes("fecha-y-horas") }) {
+                    SelectorFecha(
+                        id = "ag-fecha", etiqueta = "Fecha", fecha = estado.fecha, hoy = fechaColombia(),
+                        error = e.fecha, onElegir = { f -> scope.launch { controlador.elegirFecha(f) } },
+                    )
+                    Horas(estado, onElegir = { controlador.elegirHora(it) })
+                }
+            }
+
+            Section({ classes("panel") }) {
+                H2 { Text("4. Tus datos") }
+                Div({ classes("fila") }) {
+                    Campo("ag-nombre", "Nombre", e.nombre) {
+                        TextInput(estado.nombre) {
+                            id("ag-nombre"); attr("autocomplete", "name"); atributosDeError("ag-nombre", e.nombre)
+                            onInput { controlador.cambiarNombre(it.value) }
+                        }
+                    }
+                    Campo("ag-telefono", "Teléfono", e.telefono) {
+                        TelInput(estado.telefono) {
+                            id("ag-telefono"); attr("autocomplete", "tel"); attr("inputmode", "numeric")
+                            attr("placeholder", "Ej.: 3001234567")
+                            atributosDeError("ag-telefono", e.telefono)
+                            onInput { controlador.cambiarTelefono(it.value) }
+                        }
                     }
                 }
             }
         }
 
-        H2 { Text("2. ¿Con quién y cuándo?") }
-        Campo("ag-barbero", "Barbero", e.barbero) {
-            Select({
-                id("ag-barbero"); atributosDeError("ag-barbero", e.barbero)
-                onChange { ev -> ev.value?.toIntOrNull()?.let { scope.launch { controlador.elegirBarbero(it) } } }
-            }) {
-                Option("", { if (estado.barberoId == null) selected() }) { Text("Elige un barbero") }
-                estado.barberos.forEach { b ->
-                    Option(b.id.toString(), { if (b.id == estado.barberoId) selected() }) {
-                        Text("${b.nombre} · ${b.especialidad}")
-                    }
-                }
-            }
-        }
+        Resumen(estado)
+    }
+}
 
-        Div({ classes("fecha-y-horas") }) {
-            SelectorFecha(
-                id = "ag-fecha", etiqueta = "Fecha", fecha = estado.fecha, hoy = fechaColombia(),
-                error = e.fecha, onElegir = { f -> scope.launch { controlador.elegirFecha(f) } },
-            )
-            Horas(estado, onElegir = { controlador.elegirHora(it) })
-        }
+/** Tarjeta seleccionable (botón con aria-pressed). */
+@Composable
+private fun Opcion(seleccionada: Boolean, onClick: () -> Unit, contenido: @Composable () -> Unit) {
+    Button({
+        type(ButtonType.Button)
+        classes("opcion")
+        attr("aria-pressed", seleccionada.toString())
+        onClick { onClick() }
+    }) { contenido() }
+}
 
-        H2 { Text("3. Tus datos") }
-        Div({ classes("fila") }) {
-            Campo("ag-nombre", "Nombre", e.nombre) {
-                TextInput(estado.nombre) {
-                    id("ag-nombre"); attr("autocomplete", "name"); atributosDeError("ag-nombre", e.nombre)
-                    onInput { controlador.cambiarNombre(it.value) }
-                }
-            }
-            Campo("ag-telefono", "Teléfono", e.telefono) {
-                TelInput(estado.telefono) {
-                    id("ag-telefono"); attr("autocomplete", "tel"); attr("inputmode", "numeric")
-                    atributosDeError("ag-telefono", e.telefono)
-                    onInput { controlador.cambiarTelefono(it.value) }
-                }
-            }
-        }
+@Composable
+private fun ErrorDe(id: String, error: String?) {
+    if (error != null) P({ id("$id-error"); classes("error-campo"); attr("role", "alert") }) { Text(error) }
+}
 
+/** Resumen lateral: lo elegido hasta ahora y el botón de confirmar. */
+@Composable
+private fun Resumen(estado: EstadoAgendar) {
+    Aside({ classes("resumen-lateral"); attr("aria-label", "Resumen de tu cita") }) {
+        H2 { Text("Tu cita") }
+        Dl {
+            FilaResumen("Servicio", estado.servicioElegido?.nombre)
+            FilaResumen("Barbero", estado.barberoElegido?.nombre)
+            FilaResumen("Fecha", if (estado.errores.fecha == null) Formato.fecha(estado.fecha) else null)
+            FilaResumen("Hora", estado.hora?.let { Formato.hora(it) })
+        }
+        Div({ classes("resumen-total") }) {
+            Span { Text("Total") }
+            Span({ classes("opcion-precio") }) { Text(estado.servicioElegido?.let { Formato.precio(it.precio) } ?: "—") }
+        }
         Alerta(estado.mensajeError)
         BotonEnviar(estado.enviando, "Confirmar cita", "Agendando…")
+        P({ classes("resumen-nota") }) { Text("Podrás cancelarla desde «Mis citas».") }
+    }
+}
+
+@Composable
+private fun FilaResumen(etiqueta: String, valor: String?) {
+    Div({ classes("resumen-fila") }) {
+        Dt { Text(etiqueta) }
+        Dd({ if (valor == null) classes("pendiente") }) { Text(valor ?: "Por elegir") }
     }
 }
 
 @Composable
 private fun Horas(estado: EstadoAgendar, onElegir: (String) -> Unit) {
     Div({ classes("campo", "panel-horas"); attr("role", "group"); attr("aria-labelledby", "ag-horas-titulo") }) {
-        P({ id("ag-horas-titulo"); classes("etiqueta") }) {
-            Text("Horas libres")
-        }
+        P({ id("ag-horas-titulo"); classes("etiqueta") }) { Text("Horas libres") }
         if (estado.barberoId != null && estado.errores.fecha == null) {
             P({ classes("detalle", "fecha-elegida") }) { Text(Formato.fecha(estado.fecha).replaceFirstChar { it.uppercase() }) }
         }
@@ -137,15 +205,16 @@ private fun Horas(estado: EstadoAgendar, onElegir: (String) -> Unit) {
 
 @Composable
 private fun CitaConfirmada(cita: Cita, onVerMisCitas: () -> Unit, onOtra: () -> Unit) {
-    Section({ classes("panel") }) {
-        Aviso("¡Listo! Tu cita quedó agendada.")
-        Ul({ classes("resumen") }) {
-            Li { Text("Servicio: ${cita.servicioNombre} (${Formato.precio(cita.servicioPrecio)})") }
-            Li { Text("Barbero: ${cita.barberoNombre}") }
-            Li { Text("Fecha: ${Formato.fecha(cita.fecha)}, ${Formato.hora(cita.hora)}") }
-            Li { Text("Estado: "); ChipEstado(cita.estado) }
+    Section({ classes("panel", "confirmada") }) {
+        Div({ classes("confirmada-icono"); attr("aria-hidden", "true") }) { Text("✓") }
+        H2 { Text("¡Listo! Tu cita quedó agendada") }
+        Aviso("Te esperamos ${Formato.fecha(cita.fecha)} a las ${Formato.hora(cita.hora)}")
+        Dl({ classes("confirmada-datos") }) {
+            FilaResumen("Servicio", "${cita.servicioNombre} (${Formato.precio(cita.servicioPrecio)})")
+            FilaResumen("Barbero", cita.barberoNombre)
+            Div({ classes("resumen-fila") }) { Dt { Text("Estado") }; Dd { ChipEstado(cita.estado) } }
         }
-        Div({ classes("acciones") }) {
+        Div({ classes("acciones", "acciones-centradas") }) {
             Button({ type(ButtonType.Button); classes("boton", "boton-primario"); onClick { onVerMisCitas() } }) { Text("Ver mis citas") }
             Button({ type(ButtonType.Button); classes("boton", "boton-secundario"); onClick { onOtra() } }) { Text("Agendar otra") }
         }

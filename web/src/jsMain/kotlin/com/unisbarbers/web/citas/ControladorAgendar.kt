@@ -41,7 +41,18 @@ data class EstadoAgendar(
     val enviando: Boolean = false,
     val mensajeError: String? = null,
     val citaCreada: Cita? = null,
-)
+) {
+    val servicioElegido: Servicio? get() = servicios.firstOrNull { it.id == servicioId }
+    val barberoElegido: Barbero? get() = barberos.firstOrNull { it.id == barberoId }
+
+    /** Paso en que va el cliente: 1 servicio, 2 barbero, 3 fecha y hora, 4 datos y confirmar. */
+    val pasoActual: Int get() = when {
+        servicioElegido == null -> 1
+        barberoElegido == null -> 2
+        hora == null -> 3
+        else -> 4
+    }
+}
 
 /**
  * Agendar cita: servicio → barbero → fecha → hora libre → confirmar.

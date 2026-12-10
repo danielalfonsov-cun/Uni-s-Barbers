@@ -199,6 +199,25 @@ class ControladorAgendarTest {
     }
 
     @Test
+    fun elPasoActualAvanzaConLoQueSeVaEligiendo() = runTest {
+        val citas = CitasFalso().apply { horasPorFecha[hoy] = listOf("10:00") }
+        val c = crear(citas)
+        c.iniciar()
+        assertEquals(1, c.estado.value.pasoActual) // falta el servicio
+
+        c.elegirServicio(2)
+        assertEquals(2, c.estado.value.pasoActual) // falta el barbero
+        assertEquals("Barba", c.estado.value.servicioElegido?.nombre)
+
+        c.elegirBarbero(1)
+        assertEquals(3, c.estado.value.pasoActual) // falta la hora
+        assertEquals("Carlos Mendoza", c.estado.value.barberoElegido?.nombre)
+
+        c.elegirHora("10:00")
+        assertEquals(4, c.estado.value.pasoActual) // datos y confirmar
+    }
+
+    @Test
     fun nuevaCitaLimpiaLaSeleccionPeroConservaElCatalogo() = runTest {
         val citas = CitasFalso().apply { horasPorFecha[hoy] = listOf("10:00") }
         val c = crear(citas)
