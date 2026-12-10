@@ -71,8 +71,9 @@ uvicorn main:app --reload --host 0.0.0.0 --port 8000
    git commit -m "feat: descripción clara del avance"
    git push origin Daniel # cambiar por tu rama personal
    ```
-3. Al completar un avance, abre un **Pull Request** en GitHub desde su rama hacia `main` para revisión e integración *(nunca hacer push directo a `main`)*.
-4. Antes de empezar una nueva sesión de trabajo, sincroniza los cambios aprobados en `main`:
+3. Al completar un avance, abre un **Pull Request** en GitHub desde su rama hacia `main`.
+   * **Regla de gobernanza:** **Únicamente Daniel (`danielalfonsov-cun`, Arquitecto / Líder Técnico) revisa y realiza los merges hacia `main`.** Ningún otro integrante debe hacer `push` directo ni `merge` a `main`.
+4. Antes de empezar una nueva sesión de trabajo, sincroniza los cambios ya aprobados por Daniel en `main`:
    ```bash
    git pull origin main
    ```
