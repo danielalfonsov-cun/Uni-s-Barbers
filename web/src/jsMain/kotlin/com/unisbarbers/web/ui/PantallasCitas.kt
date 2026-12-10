@@ -4,13 +4,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import com.unisbarbers.web.api.Cita
 import com.unisbarbers.web.citas.ControladorAgenda
 import com.unisbarbers.web.citas.ControladorMisCitas
 import com.unisbarbers.web.citas.ReglasCita
 import com.unisbarbers.web.comun.Formato
-import kotlinx.browser.window
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.web.attributes.ButtonType
 import org.jetbrains.compose.web.attributes.disabled
@@ -38,7 +40,21 @@ import org.jetbrains.compose.web.dom.Tr
 fun PantallaMisCitas(controlador: ControladorMisCitas, onAgendar: () -> Unit) {
     val estado by controlador.estado.collectAsState()
     val scope = rememberCoroutineScope()
+    var aCancelar by remember { mutableStateOf<Cita?>(null) }
     LaunchedEffect(Unit) { controlador.cargar() } // se recarga cada vez que se abre la sección
+
+    aCancelar?.let { cita ->
+        ModalConfirmacion(
+            titulo = "¿Cancelar esta cita?",
+            mensaje = "Tu cita de ${cita.servicioNombre} con ${cita.barberoNombre} (${Formato.fecha(cita.fecha)}, ${Formato.hora(cita.hora)}) se cancelará y la hora quedará libre para otra persona.",
+            textoConfirmar = "Sí, cancelar cita",
+            textoVolver = "No, conservarla",
+            peligro = true,
+            procesando = estado.procesando == cita.id,
+            onConfirmar = { scope.launch { controlador.cancelar(cita.id); aCancelar = null } },
+            onCancelar = { aCancelar = null },
+        )
+    }
 
     estado.aviso?.let { Aviso(it) }
     Alerta(estado.mensajeError)
@@ -59,10 +75,7 @@ fun PantallaMisCitas(controlador: ControladorMisCitas, onAgendar: () -> Unit) {
                             classes("boton", "boton-peligro")
                             attr("aria-label", "Cancelar cita del ${Formato.fecha(cita.fecha)} a las ${Formato.hora(cita.hora)}")
                             if (estado.procesando == cita.id) disabled()
-                            onClick {
-                                val ok = window.confirm("¿Cancelar tu cita de ${cita.servicioNombre} del ${Formato.fecha(cita.fecha)} a las ${Formato.hora(cita.hora)}?")
-                                if (ok) scope.launch { controlador.cancelar(cita.id) }
-                            }
+                            onClick { aCancelar = cita }
                         }) { Text(if (estado.procesando == cita.id) "Cancelando…" else "Cancelar cita") }
                     }
                 }
@@ -97,7 +110,20 @@ private fun TarjetaCita(cita: Cita, acciones: @Composable () -> Unit) {
 fun PantallaAgenda(controlador: ControladorAgenda) {
     val estado by controlador.estado.collectAsState()
     val scope = rememberCoroutineScope()
+    var aCancelar by remember { mutableStateOf<Cita?>(null) }
     LaunchedEffect(Unit) { controlador.cargar() }
+
+    aCancelar?.let { cita ->
+        ModalConfirmacion(
+            titulo = "¿Cancelar la cita de ${cita.clienteNombre}?",
+            mensaje = "${cita.servicioNombre} con ${cita.barberoNombre} (${Formato.hora(cita.hora)}). Esta acción no se puede deshacer.",
+            textoConfirmar = "Sí, cancelar cita",
+            peligro = true,
+            procesando = estado.procesando == cita.id,
+            onConfirmar = { scope.launch { controlador.cambiarEstado(cita.id, "CANCELADA"); aCancelar = null } },
+            onCancelar = { aCancelar = null },
+        )
+    }
 
     Section({ classes("panel") }) {
         Div({ classes("agenda-cabecera") }) {
@@ -149,9 +175,8 @@ fun PantallaAgenda(controlador: ControladorAgenda) {
                                             attr("aria-label", "${ReglasCita.verbo(nuevo)} cita de ${cita.clienteNombre} a las ${Formato.hora(cita.hora)}")
                                             if (estado.procesando == cita.id) disabled()
                                             onClick {
-                                                val seguir = nuevo != "CANCELADA" ||
-                                                    window.confirm("¿Cancelar la cita de ${cita.clienteNombre} a las ${Formato.hora(cita.hora)}?")
-                                                if (seguir) scope.launch { controlador.cambiarEstado(cita.id, nuevo) }
+                                                if (nuevo == "CANCELADA") aCancelar = cita
+                                                else scope.launch { controlador.cambiarEstado(cita.id, nuevo) }
                                             }
                                         }) { Text(ReglasCita.verbo(nuevo)) }
                                     }

@@ -74,3 +74,17 @@ private const val DESFASE_COLOMBIA_MS = -5 * 60 * 60 * 1000.0
 /** Fecha "AAAA-MM-DD" en Colombia, sin depender de la zona horaria del navegador. */
 fun fechaColombia(epochMs: Double = kotlin.js.Date.now()): String =
     kotlin.js.Date(epochMs + DESFASE_COLOMBIA_MS).toISOString().substring(0, 10)
+
+/** Reglas de comportamiento de las ventanas modales (accesibilidad, WAI-ARIA dialog). */
+object ReglasModal {
+
+    /** Índice del siguiente control al pulsar Tab: el foco circula sin salir del modal. */
+    fun siguienteFoco(actual: Int, total: Int, haciaAtras: Boolean): Int = when {
+        actual < 0 -> if (haciaAtras) total - 1 else 0
+        haciaAtras -> (actual - 1 + total) % total
+        else -> (actual + 1) % total
+    }
+
+    /** Clic afuera cierra solo si se presionó y se soltó sobre el fondo oscurecido. */
+    fun cierraPorClic(presionoEnFondo: Boolean, soltoEnFondo: Boolean) = presionoEnFondo && soltoEnFondo
+}

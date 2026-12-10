@@ -4,6 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.unisbarbers.web.api.Barbero
 import androidx.compose.runtime.rememberCoroutineScope
 import com.unisbarbers.web.comun.Formato
 import com.unisbarbers.web.gestion.ControladorGestion
@@ -53,6 +57,19 @@ private fun Encabezados(vararg titulos: String) = Thead {
 private fun GestionBarberos(estado: EstadoGestion, c: ControladorGestion) {
     val scope = rememberCoroutineScope()
     val f = estado.formBarbero
+    var aDesactivar by remember { mutableStateOf<Barbero?>(null) }
+
+    aDesactivar?.let { b ->
+        ModalConfirmacion(
+            titulo = "¿Desactivar a ${b.nombre}?",
+            mensaje = "Dejará de aparecer en el catálogo y no recibirá citas nuevas. Sus citas ya agendadas se conservan y puedes activarlo de nuevo cuando quieras.",
+            textoConfirmar = "Sí, desactivar",
+            peligro = true,
+            procesando = estado.guardando,
+            onConfirmar = { scope.launch { c.alternarActivo(b); aDesactivar = null } },
+            onCancelar = { aDesactivar = null },
+        )
+    }
 
     Section({ classes("panel") }) {
         H2 { Text("Barberos") }
@@ -80,7 +97,7 @@ private fun GestionBarberos(estado: EstadoGestion, c: ControladorGestion) {
                                         type(ButtonType.Button); classes("boton", if (b.activo) "boton-peligro" else "boton-secundario")
                                         attr("aria-label", "${if (b.activo) "Desactivar" else "Activar"} a ${b.nombre}")
                                         if (estado.guardando) disabled()
-                                        onClick { scope.launch { c.alternarActivo(b) } }
+                                        onClick { if (b.activo) aDesactivar = b else scope.launch { c.alternarActivo(b) } }
                                     }) { Text(if (b.activo) "Desactivar" else "Activar") }
                                 }
                             }

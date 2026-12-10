@@ -537,3 +537,99 @@ body {
     margin: 0 0 12px;
     color: var(--ub-acento);
 }
+
+/* ------------------------------- Modales ------------------------------ */
+
+body.con-modal {
+    overflow: hidden; /* la página de atrás no se desplaza */
+}
+
+.modal-fondo {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgb(28 27 31 / 0.6); /* --ub-fondo-texto al 60 % */
+    animation: aparecer 0.15s ease-out;
+}
+
+.modal {
+    width: 100%;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    background: var(--ub-superficie);
+    color: var(--ub-superficie-texto);
+    border-radius: 14px;
+    border-top: 6px solid var(--ub-primario);
+    box-shadow: 0 20px 50px rgb(0 0 0 / 0.35);
+    animation: subir 0.18s ease-out;
+}
+
+.modal-pequeno { max-width: 440px; }
+.modal-mediano { max-width: 560px; }
+
+.modal-cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 24px 0;
+}
+
+.modal-cabecera h2 {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.35rem;
+    color: var(--ub-primario);
+}
+
+.modal-cerrar {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    font-size: 1.5rem;
+    line-height: 1;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ub-superficie-variante-texto);
+    cursor: pointer;
+}
+
+.modal-cerrar:hover { background: var(--ub-superficie-variante); }
+
+.modal-cerrar:focus-visible {
+    outline: 3px solid var(--ub-acento);
+    outline-offset: 2px;
+}
+
+.modal > form,
+.modal-mensaje {
+    margin: 0;
+    padding: 16px 24px 0;
+}
+
+.modal-pie {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px -24px 0;
+    padding: 16px 24px;
+    border-top: 1px solid var(--ub-superficie-variante);
+    background: var(--ub-fondo);
+    border-radius: 0 0 14px 14px;
+}
+
+.modal > .modal-pie {
+    margin: 16px 0 0;
+}
+
+@keyframes aparecer { from { opacity: 0; } }
+@keyframes subir { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .modal-fondo, .modal { animation: none; }
+}
