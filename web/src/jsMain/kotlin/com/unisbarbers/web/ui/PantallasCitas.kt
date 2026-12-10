@@ -63,8 +63,11 @@ fun PantallaMisCitas(controlador: ControladorMisCitas, onAgendar: () -> Unit) {
     Section({ classes("panel") }) {
         H2 { Text("Próximas") }
         if (estado.proximas.isEmpty() && !estado.cargando) {
-            P({ classes("detalle") }) { Text("No tienes citas próximas.") }
-            Button({ type(ButtonType.Button); classes("boton", "boton-primario"); onClick { onAgendar() } }) { Text("Agendar una cita") }
+            Div({ classes("vacio") }) {
+                Span({ classes("vacio-icono"); attr("aria-hidden", "true") }) { Text("✂") }
+                P { Text("No tienes citas próximas.") }
+                Button({ type(ButtonType.Button); classes("boton", "boton-primario"); onClick { onAgendar() } }) { Text("Agendar una cita") }
+            }
         }
         Div({ classes("lista-citas") }) {
             estado.proximas.forEach { cita ->
@@ -93,14 +96,21 @@ fun PantallaMisCitas(controlador: ControladorMisCitas, onAgendar: () -> Unit) {
 
 @Composable
 private fun TarjetaCita(cita: Cita, acciones: @Composable () -> Unit) {
-    Div({ classes("tarjeta-cita") }) {
-        Div({ classes("tarjeta-cita-cabecera") }) {
-            H3 { Text(cita.servicioNombre) }
-            ChipEstado(cita.estado)
+    val (_, mes, dia) = cita.fecha.split("-")
+    Div({ classes("tarjeta-cita", "borde-${cita.estado.lowercase()}") }) {
+        Div({ classes("bloque-fecha"); attr("aria-hidden", "true") }) {
+            Span({ classes("bloque-dia") }) { Text(dia.toInt().toString()) }
+            Span({ classes("bloque-mes") }) { Text(Formato.nombreMes(mes.toInt()).take(3)) }
         }
-        P { Text("${Formato.fecha(cita.fecha)} · ${Formato.hora(cita.hora)}") }
-        P({ classes("detalle") }) { Text("Con ${cita.barberoNombre} · ${Formato.precio(cita.servicioPrecio)}") }
-        acciones()
+        Div({ classes("tarjeta-cita-cuerpo") }) {
+            Div({ classes("tarjeta-cita-cabecera") }) {
+                H3 { Text(cita.servicioNombre) }
+                ChipEstado(cita.estado)
+            }
+            P { Text("${Formato.fecha(cita.fecha).replaceFirstChar { it.uppercase() }} · ${Formato.hora(cita.hora)}") }
+            P({ classes("detalle") }) { Text("Con ${cita.barberoNombre} · ${Formato.precio(cita.servicioPrecio)}") }
+            acciones()
+        }
     }
 }
 
@@ -140,7 +150,10 @@ fun PantallaAgenda(controlador: ControladorAgenda) {
         Cargando(estado.cargando)
 
         if (estado.citas.isEmpty() && !estado.cargando) {
-            P { Text("No hay citas para este día.") }
+            Div({ classes("vacio") }) {
+                Span({ classes("vacio-icono"); attr("aria-hidden", "true") }) { Text("✂") }
+                P { Text("No hay citas para este día.") }
+            }
         } else {
             Div({ classes("tabla-contenedor") }) {
                 Table({ classes("tabla") }) {

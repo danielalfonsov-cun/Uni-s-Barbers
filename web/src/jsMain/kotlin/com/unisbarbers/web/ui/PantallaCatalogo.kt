@@ -18,9 +18,17 @@ import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
 
 @Composable
-fun PantallaCatalogo(controlador: ControladorCatalogo, onAgendar: (servicioId: Int) -> Unit) {
+fun PantallaCatalogo(controlador: ControladorCatalogo, nombre: String, onAgendar: (servicioId: Int?) -> Unit) {
     val estado by controlador.estado.collectAsState()
     LaunchedEffect(Unit) { controlador.cargar() }
+
+    Section({ classes("bienvenida") }) {
+        Div {
+            H2 { Text("Hola, ${nombre.substringBefore(" ")}") }
+            P { Text("Elige tu servicio y reserva en menos de un minuto.") }
+        }
+        Button({ type(ButtonType.Button); classes("boton", "boton-dorado"); onClick { onAgendar(null) } }) { Text("Agendar cita") }
+    }
 
     Alerta(estado.mensajeError)
     Cargando(estado.cargando)
@@ -29,9 +37,9 @@ fun PantallaCatalogo(controlador: ControladorCatalogo, onAgendar: (servicioId: I
         H2 { Text("Servicios") }
         Div({ classes("rejilla") }) {
             estado.servicios.forEach { servicio ->
-                Div({ classes("item") }) {
+                Div({ classes("item", "item-servicio") }) {
                     H3 { Text(servicio.nombre) }
-                    P({ classes("detalle") }) { Text(Formato.duracion(servicio.duracionMin)) }
+                    P({ classes("detalle") }) { Text("⏱ ${Formato.duracion(servicio.duracionMin)}") }
                     P({ classes("precio") }) { Text(Formato.precio(servicio.precio)) }
                     Button({
                         type(ButtonType.Button)
@@ -48,9 +56,12 @@ fun PantallaCatalogo(controlador: ControladorCatalogo, onAgendar: (servicioId: I
         H2 { Text("Nuestros barberos") }
         Div({ classes("rejilla") }) {
             estado.barberos.forEach { barbero ->
-                Div({ classes("item") }) {
-                    H3 { Text(barbero.nombre) }
-                    Span({ classes("detalle") }) { Text(barbero.especialidad) }
+                Div({ classes("item", "persona") }) {
+                    Avatar(barbero.nombre)
+                    Div {
+                        H3 { Text(barbero.nombre) }
+                        Span({ classes("detalle") }) { Text(barbero.especialidad) }
+                    }
                 }
             }
         }

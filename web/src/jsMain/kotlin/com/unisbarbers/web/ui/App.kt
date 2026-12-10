@@ -99,9 +99,9 @@ private fun Marco(sesion: Sesion, dependencias: Dependencias, onCerrarSesion: ()
     Main({ classes("contenido") }) {
         H1({ classes("titulo-seccion") }) { Text(actual.titulo) }
         when (actual) {
-            Seccion.CATALOGO -> PantallaCatalogo(catalogo) { servicioId ->
+            Seccion.CATALOGO -> PantallaCatalogo(catalogo, sesion.nombre) { servicioId ->
                 agendar.nuevaCita()
-                agendar.elegirServicio(servicioId)
+                servicioId?.let { agendar.elegirServicio(it) }
                 seccion = Seccion.AGENDAR
             }
             Seccion.AGENDAR -> PantallaAgendar(agendar) { agendar.nuevaCita(); seccion = Seccion.MIS_CITAS }

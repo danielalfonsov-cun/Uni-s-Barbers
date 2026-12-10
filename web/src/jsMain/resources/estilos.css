@@ -1050,7 +1050,7 @@ body.con-modal {
 /* Resumen lateral */
 .resumen-lateral {
     position: sticky;
-    top: 16px;
+    top: 96px; /* debajo de la barra fija */
     padding: 20px;
     border-radius: 12px;
     background: var(--ub-superficie);
@@ -1136,4 +1136,193 @@ body.con-modal {
 
 .acciones-centradas {
     justify-content: center;
+}
+
+/* ---------------------------- Pulido general --------------------------- */
+
+/* Acceso: fondo con franjas diagonales del poste de barbería, muy suaves */
+.pagina-acceso {
+    background:
+        repeating-linear-gradient(-45deg,
+            transparent 0 28px,
+            rgb(142 27 27 / 0.05) 28px 56px,
+            transparent 56px 84px,
+            rgb(31 58 95 / 0.05) 84px 112px),
+        var(--ub-fondo);
+}
+
+.pagina-acceso .tarjeta {
+    box-shadow: 0 18px 40px rgb(28 27 31 / 0.12);
+}
+
+/* Barra fija arriba */
+.barra {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.15);
+}
+
+.panel {
+    box-shadow: 0 1px 3px rgb(28 27 31 / 0.06);
+}
+
+.boton,
+.menu-opcion,
+.enlace {
+    transition: background 0.12s, color 0.12s, filter 0.12s, box-shadow 0.12s;
+}
+
+.boton-secundario:hover:not(:disabled) {
+    background: var(--ub-superficie-variante);
+}
+
+.boton-dorado {
+    border: none;
+    background: var(--ub-secundario);
+    color: var(--ub-secundario-texto);
+}
+
+.boton-dorado:hover {
+    filter: brightness(1.05);
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
+}
+
+.boton-dorado:focus-visible {
+    outline: 3px solid var(--ub-acento-texto);
+    outline-offset: 2px;
+}
+
+/* Catálogo: saludo con acceso directo */
+.bienvenida {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+    padding: 24px 28px;
+    border-radius: 14px;
+    background: var(--ub-acento);
+    color: var(--ub-acento-texto);
+    border-bottom: 6px solid var(--ub-secundario);
+}
+
+.bienvenida h2 {
+    margin: 0 0 4px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.6rem;
+}
+
+.bienvenida p {
+    margin: 0;
+}
+
+.item {
+    transition: box-shadow 0.15s, transform 0.15s, border-color 0.15s;
+}
+
+.item:hover {
+    border-color: var(--ub-borde);
+    box-shadow: 0 6px 16px rgb(28 27 31 / 0.08);
+    transform: translateY(-2px);
+}
+
+.item.persona {
+    flex-direction: row;
+    align-items: center;
+}
+
+.item-servicio {
+    border-top: 4px solid var(--ub-primario);
+}
+
+/* Mis citas: bloque de fecha y borde con el color del estado */
+.tarjeta-cita {
+    display: flex;
+    gap: 14px;
+    border-left-width: 6px;
+}
+
+.borde-pendiente { border-left-color: var(--ub-estado-pendiente-texto); }
+.borde-confirmada { border-left-color: var(--ub-estado-confirmada-texto); }
+.borde-atendida { border-left-color: var(--ub-estado-atendida-texto); }
+.borde-cancelada { border-left-color: var(--ub-estado-cancelada-texto); }
+
+.tarjeta-cita-cuerpo {
+    flex: 1;
+    min-width: 0;
+}
+
+.bloque-fecha {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 58px;
+    height: 62px;
+    border-radius: 10px;
+    background: var(--ub-fondo);
+    border: 1px solid var(--ub-superficie-variante);
+}
+
+.bloque-dia {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--ub-primario);
+}
+
+.bloque-mes {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--ub-superficie-variante-texto);
+}
+
+/* Estados vacíos */
+.vacio {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 24px;
+    text-align: center;
+    color: var(--ub-superficie-variante-texto);
+}
+
+.vacio p {
+    margin: 0 0 8px;
+}
+
+.vacio-icono {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--ub-superficie-variante);
+    color: var(--ub-primario);
+    font-size: 1.6rem;
+}
+
+/* Tablas: resaltar la fila bajo el mouse */
+.tabla tbody tr:hover {
+    background: var(--ub-fondo);
+}
+
+.aviso::before {
+    content: "✓ ";
+    font-weight: 700;
+}
+
+.alerta::before {
+    content: "⚠ ";
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .item, .opcion, .boton { transition: none; }
+    .item:hover, .opcion:hover { transform: none; }
 }
