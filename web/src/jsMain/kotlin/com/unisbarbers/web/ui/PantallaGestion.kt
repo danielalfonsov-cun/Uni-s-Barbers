@@ -6,9 +6,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.unisbarbers.web.api.Barbero
-import androidx.compose.runtime.rememberCoroutineScope
 import com.unisbarbers.web.comun.Formato
 import com.unisbarbers.web.gestion.ControladorGestion
 import com.unisbarbers.web.gestion.EstadoGestion
@@ -21,7 +21,7 @@ import org.jetbrains.compose.web.dom.Button
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.Form
 import org.jetbrains.compose.web.dom.H2
-import org.jetbrains.compose.web.dom.H3
+import org.jetbrains.compose.web.dom.P
 import org.jetbrains.compose.web.dom.Section
 import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Table
@@ -46,6 +46,9 @@ fun PantallaGestion(controlador: ControladorGestion) {
         GestionBarberos(estado, controlador)
         GestionServicios(estado, controlador)
     }
+
+    if (estado.formBarbero.abierto) ModalBarbero(estado, controlador)
+    if (estado.formServicio.abierto) ModalServicio(estado, controlador)
 }
 
 @Composable
@@ -54,9 +57,21 @@ private fun Encabezados(vararg titulos: String) = Thead {
 }
 
 @Composable
+private fun CabeceraPanel(titulo: String, cantidad: Int, textoNuevo: String, onNuevo: () -> Unit) {
+    Div({ classes("panel-cabecera") }) {
+        H2 { Text(titulo); Span({ classes("contador") }) { Text(cantidad.toString()) } }
+        Button({ type(ButtonType.Button); classes("boton", "boton-primario"); onClick { onNuevo() } }) {
+            Span({ attr("aria-hidden", "true") }) { Text("+ ") }
+            Text(textoNuevo)
+        }
+    }
+}
+
+// ------------------------------ Barberos ------------------------------
+
+@Composable
 private fun GestionBarberos(estado: EstadoGestion, c: ControladorGestion) {
     val scope = rememberCoroutineScope()
-    val f = estado.formBarbero
     var aDesactivar by remember { mutableStateOf<Barbero?>(null) }
 
     aDesactivar?.let { b ->
@@ -72,15 +87,22 @@ private fun GestionBarberos(estado: EstadoGestion, c: ControladorGestion) {
     }
 
     Section({ classes("panel") }) {
-        H2 { Text("Barberos") }
+        CabeceraPanel("Barberos", estado.barberos.size, "Nuevo barbero") { c.nuevoBarbero() }
         Div({ classes("tabla-contenedor") }) {
             Table({ classes("tabla") }) {
-                Encabezados("Nombre", "Especialidad", "Estado", "Acciones")
+                Encabezados("Barbero", "Estado", "Acciones")
                 Tbody {
                     estado.barberos.forEach { b ->
-                        Tr {
-                            Td { Text(b.nombre) }
-                            Td { Text(b.especialidad) }
+                        Tr({ if (!b.activo) classes("fila-inactiva") }) {
+                            Td {
+                                Div({ classes("persona") }) {
+                                    Avatar(b.nombre)
+                                    Div {
+                                        P({ classes("persona-nombre") }) { Text(b.nombre) }
+                                        P({ classes("detalle") }) { Text(b.especialidad) }
+                                    }
+                                }
+                            }
                             Td {
                                 Span({ classes("chip-estado", if (b.activo) "estado-atendida" else "estado-cancelada") }) {
                                     Text(if (b.activo) "Activo" else "Inactivo")
@@ -94,7 +116,7 @@ private fun GestionBarberos(estado: EstadoGestion, c: ControladorGestion) {
                                         onClick { c.editarBarbero(b) }
                                     }) { Text("Editar") }
                                     Button({
-                                        type(ButtonType.Button); classes("boton", if (b.activo) "boton-peligro" else "boton-secundario")
+                                        type(ButtonType.Button); classes("boton", if (b.activo) "boton-peligro-suave" else "boton-secundario")
                                         attr("aria-label", "${if (b.activo) "Desactivar" else "Activar"} a ${b.nombre}")
                                         if (estado.guardando) disabled()
                                         onClick { if (b.activo) aDesactivar = b else scope.launch { c.alternarActivo(b) } }
@@ -106,47 +128,52 @@ private fun GestionBarberos(estado: EstadoGestion, c: ControladorGestion) {
                 }
             }
         }
-
-        Form(attrs = {
-            classes("subformulario"); attr("novalidate", "")
-            onSubmit { e -> e.preventDefault(); scope.launch { c.guardarBarbero() } }
-        }) {
-            H3 { Text(if (f.id == null) "Nuevo barbero" else "Editar barbero") }
-            Div({ classes("fila") }) {
-                Campo("gb-nombre", "Nombre", f.errores.nombre) {
-                    TextInput(f.nombre) {
-                        id("gb-nombre"); atributosDeError("gb-nombre", f.errores.nombre)
-                        onInput { c.cambiarBarbero(nombre = it.value) }
-                    }
-                }
-                Campo("gb-especialidad", "Especialidad", f.errores.especialidad) {
-                    TextInput(f.especialidad) {
-                        id("gb-especialidad"); atributosDeError("gb-especialidad", f.errores.especialidad)
-                        onInput { c.cambiarBarbero(especialidad = it.value) }
-                    }
-                }
-            }
-            BotonesFormulario(editando = f.id != null, guardando = estado.guardando, onCancelar = { c.cancelarBarbero() })
-        }
     }
 }
 
 @Composable
-private fun GestionServicios(estado: EstadoGestion, c: ControladorGestion) {
+private fun ModalBarbero(estado: EstadoGestion, c: ControladorGestion) {
     val scope = rememberCoroutineScope()
-    val f = estado.formServicio
+    val f = estado.formBarbero
+    Modal(if (f.id == null) "Nuevo barbero" else "Editar barbero", onCerrar = { c.cancelarBarbero() }) {
+        Form(attrs = {
+            attr("novalidate", "")
+            onSubmit { e -> e.preventDefault(); scope.launch { c.guardarBarbero() } }
+        }) {
+            Campo("gb-nombre", "Nombre", f.errores.nombre) {
+                TextInput(f.nombre) {
+                    id("gb-nombre"); attr("autocomplete", "off"); atributosDeError("gb-nombre", f.errores.nombre)
+                    onInput { c.cambiarBarbero(nombre = it.value) }
+                }
+            }
+            Campo("gb-especialidad", "Especialidad", f.errores.especialidad) {
+                TextInput(f.especialidad) {
+                    id("gb-especialidad"); attr("autocomplete", "off"); attr("placeholder", "Ej.: Fade y diseño")
+                    atributosDeError("gb-especialidad", f.errores.especialidad)
+                    onInput { c.cambiarBarbero(especialidad = it.value) }
+                }
+            }
+            Alerta(f.mensajeError)
+            PieGuardar(estado.guardando, onCancelar = { c.cancelarBarbero() })
+        }
+    }
+}
 
+// ------------------------------ Servicios -----------------------------
+
+@Composable
+private fun GestionServicios(estado: EstadoGestion, c: ControladorGestion) {
     Section({ classes("panel") }) {
-        H2 { Text("Servicios") }
+        CabeceraPanel("Servicios", estado.servicios.size, "Nuevo servicio") { c.nuevoServicio() }
         Div({ classes("tabla-contenedor") }) {
             Table({ classes("tabla") }) {
-                Encabezados("Nombre", "Duración", "Precio", "Acciones")
+                Encabezados("Servicio", "Duración", "Precio", "Acciones")
                 Tbody {
                     estado.servicios.forEach { s ->
                         Tr {
-                            Td { Text(s.nombre) }
+                            Td({ classes("persona-nombre") }) { Text(s.nombre) }
                             Td { Text(Formato.duracion(s.duracionMin)) }
-                            Td { Text(Formato.precio(s.precio)) }
+                            Td({ classes("precio") }) { Text(Formato.precio(s.precio)) }
                             Td {
                                 Button({
                                     type(ButtonType.Button); classes("boton", "boton-secundario")
@@ -159,46 +186,53 @@ private fun GestionServicios(estado: EstadoGestion, c: ControladorGestion) {
                 }
             }
         }
+    }
+}
 
+@Composable
+private fun ModalServicio(estado: EstadoGestion, c: ControladorGestion) {
+    val scope = rememberCoroutineScope()
+    val f = estado.formServicio
+    Modal(if (f.id == null) "Nuevo servicio" else "Editar servicio", onCerrar = { c.cancelarServicio() }) {
         Form(attrs = {
-            classes("subformulario"); attr("novalidate", "")
+            attr("novalidate", "")
             onSubmit { e -> e.preventDefault(); scope.launch { c.guardarServicio() } }
         }) {
-            H3 { Text(if (f.id == null) "Nuevo servicio" else "Editar servicio") }
             Campo("gs-nombre", "Nombre", f.errores.nombre) {
                 TextInput(f.nombre) {
-                    id("gs-nombre"); atributosDeError("gs-nombre", f.errores.nombre)
+                    id("gs-nombre"); attr("autocomplete", "off"); atributosDeError("gs-nombre", f.errores.nombre)
                     onInput { c.cambiarServicio(nombre = it.value) }
                 }
             }
             Div({ classes("fila") }) {
                 Campo("gs-duracion", "Duración (minutos)", f.errores.duracion) {
                     TextInput(f.duracion) {
-                        id("gs-duracion"); attr("inputmode", "numeric"); atributosDeError("gs-duracion", f.errores.duracion)
+                        id("gs-duracion"); attr("inputmode", "numeric"); attr("placeholder", "Ej.: 45")
+                        atributosDeError("gs-duracion", f.errores.duracion)
                         onInput { c.cambiarServicio(duracion = it.value) }
                     }
                 }
                 Campo("gs-precio", "Precio (COP)", f.errores.precio) {
                     TextInput(f.precio) {
-                        id("gs-precio"); attr("inputmode", "numeric"); atributosDeError("gs-precio", f.errores.precio)
+                        id("gs-precio"); attr("inputmode", "numeric"); attr("placeholder", "Ej.: 25.000")
+                        atributosDeError("gs-precio", f.errores.precio)
                         onInput { c.cambiarServicio(precio = it.value) }
                     }
                 }
             }
-            BotonesFormulario(editando = f.id != null, guardando = estado.guardando, onCancelar = { c.cancelarServicio() })
+            Alerta(f.mensajeError)
+            PieGuardar(estado.guardando, onCancelar = { c.cancelarServicio() })
         }
     }
 }
 
 @Composable
-private fun BotonesFormulario(editando: Boolean, guardando: Boolean, onCancelar: () -> Unit) {
-    Div({ classes("acciones") }) {
+private fun PieGuardar(guardando: Boolean, onCancelar: () -> Unit) {
+    PieModal {
+        Button({ type(ButtonType.Button); classes("boton", "boton-secundario"); onClick { onCancelar() } }) { Text("Cancelar") }
         Button({
             type(ButtonType.Submit); classes("boton", "boton-primario")
             if (guardando) { disabled(); attr("aria-busy", "true") }
-        }) { Text(if (editando) "Guardar cambios" else "Crear") }
-        if (editando) {
-            Button({ type(ButtonType.Button); classes("boton", "boton-secundario"); onClick { onCancelar() } }) { Text("Cancelar edición") }
-        }
+        }) { Text(if (guardando) "Guardando…" else "Guardar") }
     }
 }

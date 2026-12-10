@@ -55,3 +55,10 @@ fun ChipEstado(estado: String) {
         Text(com.unisbarbers.web.comun.Formato.estado(estado))
     }
 }
+
+/** Círculo con las iniciales de una persona (decorativo: el nombre ya está escrito al lado). */
+@Composable
+fun Avatar(nombre: String) {
+    val iniciales = nombre.split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }
+    org.jetbrains.compose.web.dom.Span({ classes("avatar"); attr("aria-hidden", "true") }) { Text(iniciales) }
+}

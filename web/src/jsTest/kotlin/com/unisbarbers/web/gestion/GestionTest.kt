@@ -10,6 +10,7 @@ import com.unisbarbers.web.api.Sesion
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -85,10 +86,26 @@ class ControladorGestionTest {
     }
 
     @Test
-    fun crearBarberoLoAgregaYLimpiaElFormulario() = runTest {
+    fun nuevoAbreElModalVacioYCancelarLoCierra() = runTest {
+        val c = crear()
+
+        c.nuevoBarbero()
+        assertEquals(FormBarbero(abierto = true), c.estado.value.formBarbero)
+        c.cancelarBarbero()
+        assertFalse(c.estado.value.formBarbero.abierto)
+
+        c.nuevoServicio()
+        assertEquals(FormServicio(abierto = true), c.estado.value.formServicio)
+        c.cancelarServicio()
+        assertFalse(c.estado.value.formServicio.abierto)
+    }
+
+    @Test
+    fun crearBarberoLoAgregaYCierraElModal() = runTest {
         val falsa = GestionFalsa()
         val c = crear(falsa)
 
+        c.nuevoBarbero()
         c.cambiarBarbero(nombre = "  Luis Pardo ", especialidad = "Diseños")
         c.guardarBarbero()
 
@@ -104,6 +121,7 @@ class ControladorGestionTest {
 
         c.editarBarbero(c.estado.value.barberos.first())
         assertEquals(1, c.estado.value.formBarbero.id)
+        assertTrue(c.estado.value.formBarbero.abierto)
         c.cambiarBarbero(nombre = "Carlos M.", especialidad = "Fade")
         c.guardarBarbero()
 
@@ -152,19 +170,21 @@ class ControladorGestionTest {
 
         c.editarServicio(c.estado.value.servicios.first())
 
-        assertEquals(FormServicio(id = 1, nombre = "Corte", duracion = "60", precio = "25000"), c.estado.value.formServicio)
+        assertEquals(FormServicio(id = 1, nombre = "Corte", duracion = "60", precio = "25000", abierto = true), c.estado.value.formServicio)
     }
 
     @Test
-    fun errorDelBackendSeMuestraYConservaElFormulario() = runTest {
+    fun errorDelBackendSeMuestraDentroDelModalYLoMantieneAbierto() = runTest {
         val falsa = GestionFalsa()
         val c = crear(falsa)
         falsa.falla = Resultado.Error("No autorizado.", 403)
 
+        c.nuevoServicio()
         c.cambiarServicio(nombre = "Cejas", duracion = "30", precio = "12000")
         c.guardarServicio()
 
-        assertEquals("No autorizado.", c.estado.value.mensajeError)
+        assertEquals("No autorizado.", c.estado.value.formServicio.mensajeError)
+        assertTrue(c.estado.value.formServicio.abierto)
         assertEquals("Cejas", c.estado.value.formServicio.nombre)
     }
 

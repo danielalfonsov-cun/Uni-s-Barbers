@@ -527,15 +527,78 @@ body {
     align-items: start;
 }
 
-.subformulario {
-    margin-top: 20px;
-    padding-top: 16px;
-    border-top: 1px solid var(--ub-superficie-variante);
+.panel-cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
 }
 
-.subformulario h3 {
-    margin: 0 0 12px;
-    color: var(--ub-acento);
+.panel-cabecera h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+}
+
+.contador {
+    min-width: 26px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--ub-superficie-variante);
+    color: var(--ub-superficie-variante-texto);
+    font-size: 0.8rem;
+    line-height: 22px;
+    text-align: center;
+}
+
+.persona {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.persona p {
+    margin: 0;
+}
+
+.persona-nombre {
+    font-weight: 600;
+}
+
+.avatar {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--ub-acento);
+    color: var(--ub-acento-texto);
+    font-weight: 700;
+    font-size: 0.9rem;
+}
+
+.fila-inactiva .avatar {
+    background: var(--ub-superficie-variante);
+    color: var(--ub-superficie-variante-texto);
+}
+
+.fila-inactiva .persona-nombre {
+    color: var(--ub-superficie-variante-texto);
+}
+
+/* Acción destructiva secundaria: borde rojo, se rellena al pasar el mouse */
+.boton-peligro-suave {
+    border: 1px solid var(--ub-error);
+    background: var(--ub-superficie);
+    color: var(--ub-error);
+}
+
+.boton-peligro-suave:hover:not(:disabled) {
+    background: var(--ub-error);
+    color: var(--ub-error-texto);
 }
 
 /* ------------------------------- Modales ------------------------------ */
@@ -632,4 +695,8 @@ body.con-modal {
 
 @media (prefers-reduced-motion: reduce) {
     .modal-fondo, .modal { animation: none; }
+}
+
+.tabla .acciones {
+    flex-wrap: nowrap;
 }

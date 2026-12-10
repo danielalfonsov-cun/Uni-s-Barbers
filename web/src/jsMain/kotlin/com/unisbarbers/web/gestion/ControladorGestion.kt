@@ -39,12 +39,14 @@ object ValidadorGestion {
         texto.filterNot { it == '$' || it == '.' || it == ' ' }.takeIf { t -> t.isNotEmpty() && t.all { it.isDigit() } }?.toIntOrNull()
 }
 
-/** id == null: crear; id != null: editar ese registro. */
+/** Formulario del modal. id == null: crear; id != null: editar ese registro. */
 data class FormBarbero(
     val id: Int? = null,
     val nombre: String = "",
     val especialidad: String = "",
     val errores: ErroresBarbero = ErroresBarbero(),
+    val abierto: Boolean = false,
+    val mensajeError: String? = null,
 )
 
 data class FormServicio(
@@ -53,6 +55,8 @@ data class FormServicio(
     val duracion: String = "",
     val precio: String = "",
     val errores: ErroresServicio = ErroresServicio(),
+    val abierto: Boolean = false,
+    val mensajeError: String? = null,
 )
 
 data class EstadoGestion(
@@ -88,8 +92,10 @@ class ControladorGestion(
 
     // ------------------------------ Barberos ------------------------------
 
+    fun nuevoBarbero() = _estado.update { it.copy(formBarbero = FormBarbero(abierto = true), aviso = null) }
+
     fun editarBarbero(b: Barbero) =
-        _estado.update { it.copy(formBarbero = FormBarbero(b.id, b.nombre, b.especialidad), aviso = null) }
+        _estado.update { it.copy(formBarbero = FormBarbero(b.id, b.nombre, b.especialidad, abierto = true), aviso = null) }
 
     fun cancelarBarbero() = _estado.update { it.copy(formBarbero = FormBarbero()) }
 
@@ -108,11 +114,12 @@ class ControladorGestion(
     suspend fun guardarBarbero() {
         val f = _estado.value.formBarbero
         val errores = ValidadorGestion.barbero(f.nombre, f.especialidad)
-        _estado.update { it.copy(formBarbero = f.copy(errores = errores), aviso = null, mensajeError = null) }
+        _estado.update { it.copy(formBarbero = f.copy(errores = errores, mensajeError = null), aviso = null, mensajeError = null) }
         if (!errores.esValido) return
 
         val datos = DatosBarbero(f.nombre.trim(), f.especialidad.trim())
-        ejecutar(if (f.id == null) catalogo.crearBarbero(sesion.token, datos) else catalogo.editarBarbero(sesion.token, f.id, datos)) { b ->
+        val llamada = if (f.id == null) catalogo.crearBarbero(sesion.token, datos) else catalogo.editarBarbero(sesion.token, f.id, datos)
+        ejecutar(llamada, alFallar = { m -> _estado.update { it.copy(formBarbero = it.formBarbero.copy(mensajeError = m)) } }) { b ->
             _estado.update {
                 it.copy(
                     barberos = if (f.id == null) it.barberos + b else it.barberos.map { x -> if (x.id == b.id) b else x },
@@ -125,7 +132,7 @@ class ControladorGestion(
 
     suspend fun alternarActivo(b: Barbero) {
         _estado.update { it.copy(aviso = null, mensajeError = null) }
-        ejecutar(catalogo.cambiarEstadoBarbero(sesion.token, b.id, !b.activo)) { nuevo ->
+        ejecutar(catalogo.cambiarEstadoBarbero(sesion.token, b.id, !b.activo), alFallar = { m -> _estado.update { it.copy(mensajeError = m) } }) { nuevo ->
             _estado.update {
                 it.copy(
                     barberos = it.barberos.map { x -> if (x.id == nuevo.id) nuevo else x },
@@ -137,8 +144,10 @@ class ControladorGestion(
 
     // ------------------------------ Servicios -----------------------------
 
+    fun nuevoServicio() = _estado.update { it.copy(formServicio = FormServicio(abierto = true), aviso = null) }
+
     fun editarServicio(s: Servicio) = _estado.update {
-        it.copy(formServicio = FormServicio(s.id, s.nombre, s.duracionMin.toString(), s.precio.toString()), aviso = null)
+        it.copy(formServicio = FormServicio(s.id, s.nombre, s.duracionMin.toString(), s.precio.toString(), abierto = true), aviso = null)
     }
 
     fun cancelarServicio() = _estado.update { it.copy(formServicio = FormServicio()) }
@@ -160,11 +169,12 @@ class ControladorGestion(
     suspend fun guardarServicio() {
         val f = _estado.value.formServicio
         val errores = ValidadorGestion.servicio(f.nombre, f.duracion, f.precio)
-        _estado.update { it.copy(formServicio = f.copy(errores = errores), aviso = null, mensajeError = null) }
+        _estado.update { it.copy(formServicio = f.copy(errores = errores, mensajeError = null), aviso = null, mensajeError = null) }
         if (!errores.esValido) return
 
         val datos = DatosServicio(f.nombre.trim(), ValidadorGestion.aEntero(f.duracion)!!, ValidadorGestion.aEntero(f.precio)!!)
-        ejecutar(if (f.id == null) catalogo.crearServicio(sesion.token, datos) else catalogo.editarServicio(sesion.token, f.id, datos)) { s ->
+        val llamada = if (f.id == null) catalogo.crearServicio(sesion.token, datos) else catalogo.editarServicio(sesion.token, f.id, datos)
+        ejecutar(llamada, alFallar = { m -> _estado.update { it.copy(formServicio = it.formServicio.copy(mensajeError = m)) } }) { s ->
             _estado.update {
                 it.copy(
                     servicios = if (f.id == null) it.servicios + s else it.servicios.map { x -> if (x.id == s.id) s else x },
@@ -175,13 +185,13 @@ class ControladorGestion(
         }
     }
 
-    /** Manejo común de la respuesta: éxito, sesión expirada u otro error (se conserva el formulario). */
-    private suspend fun <T> ejecutar(llamada: Resultado<T>, alExito: (T) -> Unit) {
+    /** Manejo común de la respuesta: éxito, sesión expirada u otro error (el modal sigue abierto con lo escrito). */
+    private fun <T> ejecutar(llamada: Resultado<T>, alFallar: (String?) -> Unit, alExito: (T) -> Unit) {
         _estado.update { it.copy(guardando = true) }
         when (llamada) {
             is Resultado.Exito -> alExito(llamada.valor)
             Resultado.SesionExpirada -> alExpirar()
-            else -> _estado.update { it.copy(mensajeError = llamada.mensajeDeFallo()) }
+            else -> alFallar(llamada.mensajeDeFallo())
         }
         _estado.update { it.copy(guardando = false) }
     }
