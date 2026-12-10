@@ -513,7 +513,27 @@ body {
     font-size: 0.875rem;
 }
 
-.tabla .acciones .boton {
+.tabla .boton {
     padding: 6px 10px;
     font-size: 0.875rem;
+}
+
+/* ------------------------------ Gestión ------------------------------- */
+
+.gestion {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+    gap: 0 20px;
+    align-items: start;
+}
+
+.subformulario {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--ub-superficie-variante);
+}
+
+.subformulario h3 {
+    margin: 0 0 12px;
+    color: var(--ub-acento);
 }

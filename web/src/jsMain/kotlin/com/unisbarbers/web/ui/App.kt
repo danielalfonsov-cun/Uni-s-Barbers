@@ -14,6 +14,7 @@ import com.unisbarbers.web.citas.ControladorAgenda
 import com.unisbarbers.web.citas.ControladorAgendar
 import com.unisbarbers.web.citas.ControladorMisCitas
 import com.unisbarbers.web.comun.Mensajes
+import com.unisbarbers.web.gestion.ControladorGestion
 import com.unisbarbers.web.login.ControladorLogin
 import com.unisbarbers.web.navegacion.Navegacion
 import com.unisbarbers.web.navegacion.Seccion
@@ -23,12 +24,10 @@ import org.jetbrains.compose.web.attributes.type
 import org.jetbrains.compose.web.dom.Button
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.H1
-import org.jetbrains.compose.web.dom.H2
 import org.jetbrains.compose.web.dom.Header
 import org.jetbrains.compose.web.dom.Li
 import org.jetbrains.compose.web.dom.Main
 import org.jetbrains.compose.web.dom.Nav
-import org.jetbrains.compose.web.dom.P
 import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
 import org.jetbrains.compose.web.dom.Ul
@@ -64,6 +63,7 @@ private fun Marco(sesion: Sesion, dependencias: Dependencias, onCerrarSesion: ()
     val agendar = remember { ControladorAgendar(dependencias.catalogo, dependencias.citas, sesion, alExpirar = onExpirar) }
     val misCitas = remember { ControladorMisCitas(dependencias.citas, sesion, alExpirar = onExpirar) }
     val agenda = remember { ControladorAgenda(dependencias.citas, sesion, alExpirar = onExpirar) }
+    val gestion = remember { ControladorGestion(dependencias.catalogo, sesion, alExpirar = onExpirar) }
     val actual = Navegacion.permitida(sesion.rol, seccion)
 
     Header({ classes("barra") }) {
@@ -107,15 +107,7 @@ private fun Marco(sesion: Sesion, dependencias: Dependencias, onCerrarSesion: ()
             Seccion.AGENDAR -> PantallaAgendar(agendar) { agendar.nuevaCita(); seccion = Seccion.MIS_CITAS }
             Seccion.MIS_CITAS -> PantallaMisCitas(misCitas) { seccion = Seccion.AGENDAR }
             Seccion.AGENDA -> PantallaAgenda(agenda)
-            else -> EnConstruccion(actual)
+            Seccion.GESTION -> PantallaGestion(gestion)
         }
-    }
-}
-
-@Composable
-private fun EnConstruccion(seccion: Seccion) {
-    Div({ classes("panel") }) {
-        H2 { Text("En construcción") }
-        P { Text("La sección «${seccion.titulo}» estará disponible pronto.") }
     }
 }

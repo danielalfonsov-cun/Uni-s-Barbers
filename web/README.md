@@ -4,10 +4,15 @@
 - **Decisión de tecnología:** [ADR-004](../docs/adrs/ADR-004-web-en-kotlin-y-tema-visual-compartido.md) — Kotlin/JS (el docente pidió Kotlin, Java y Python).
 - **Tema visual compartido:** [`../shared/theme`](../shared/theme) (colores únicos para Web, Escritorio y Móvil).
 - **Contrato API:** Ver [`../docs/api-contract.md`](../docs/api-contract.md)
-- **Pantallas MVP (3 vistas):**
-  1. Catálogo de barberos y servicios (`GET /api/v1/barberos`, `GET /api/v1/servicios`).
-  2. Generador de cita (`GET /api/v1/disponibilidad` + `POST /api/v1/citas`).
-  3. Consulta y cancelación de citas (`GET /api/v1/citas`, `PATCH /api/v1/citas/{id}/estado`).
+
+## Qué hace cada rol
+| Rol | Secciones |
+| :--- | :--- |
+| Visitante | Ingresar o **registrarse** como cliente (`POST /auth/login`, `POST /auth/registro`). |
+| CLIENTE | **Catálogo** (barberos y servicios con precio y duración) · **Agendar cita** (servicio → barbero → fecha → solo horas libres de ese barbero; no deja fechas ni horas pasadas) · **Mis citas** (solo las propias; cancelar las activas). |
+| ADMIN | **Agenda del día** (todas las citas de una fecha, conteo por estado, ingresos, Confirmar / Marcar atendida / Cancelar) · **Barberos y servicios** (crear, editar, activar/desactivar barberos; crear y editar servicios). |
+
+Todas las rutas de citas envían el token (`Authorization: Bearer`); si expira, la web vuelve al login y lo explica.
 
 ## Requisitos
 - **JDK 17 o superior** (por ejemplo Temurin 21). Gradle no hace falta instalarlo: se usa `gradlew`.
@@ -23,9 +28,12 @@
 ## Estructura (capas, G5)
 | Paquete | Responsabilidad |
 | :--- | :--- |
-| `api/` | Cliente REST (`AuthApi`) detrás de la interfaz `ClienteHttp` (implementación real: Fetch API). |
+| `api/` | Clientes REST (`AuthApi`, `CatalogoApi`, `CitasApi`) detrás de la interfaz `ClienteHttp` (implementación real: Fetch API). |
 | `sesion/` | Sesión y token Bearer en `localStorage` (`RepositorioSesion`). |
-| `login/` | Validación del formulario y estado de la pantalla (`ValidadorLogin`, `ControladorLogin`), sin HTML. |
+| `login/`, `registro/` | Validación y estado del acceso (`ControladorLogin`, `ControladorRegistro`). |
+| `navegacion/` | Menú permitido para cada rol. |
+| `catalogo/`, `citas/`, `gestion/` | Controladores de cada pantalla (estado con `StateFlow`, sin HTML) y reglas (`ReglasCita`). |
+| `comun/` | Mensajes, validaciones, formato (pesos, hora 12 h, fechas en español) y fecha de Colombia. |
 | `ui/` | Pantallas en Compose HTML; solo dibujan el estado. Colores desde `shared/theme`. |
 
 ## Pruebas (TDD, `kotlin.test` en Node)
