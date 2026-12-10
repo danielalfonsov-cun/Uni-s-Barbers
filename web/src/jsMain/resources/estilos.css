@@ -417,3 +417,103 @@ body {
     flex-wrap: wrap;
     gap: 8px;
 }
+
+/* ---------------------------- Citas y agenda --------------------------- */
+
+.boton-peligro {
+    border: none;
+    background: var(--ub-error);
+    color: var(--ub-error-texto);
+}
+
+.boton-peligro:hover:not(:disabled) {
+    filter: brightness(0.9);
+}
+
+.boton:disabled {
+    opacity: 0.7;
+    cursor: wait;
+}
+
+.lista-citas {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+}
+
+.tarjeta-cita {
+    padding: 16px;
+    border: 1px solid var(--ub-superficie-variante);
+    border-radius: 10px;
+}
+
+.tarjeta-cita p {
+    margin: 4px 0;
+}
+
+.tarjeta-cita .boton {
+    margin-top: 8px;
+}
+
+.tarjeta-cita-cabecera {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.tarjeta-cita-cabecera h3 {
+    margin: 0;
+    font-size: 1.05rem;
+}
+
+.agenda-cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px 24px;
+}
+
+.agenda-cabecera .campo {
+    margin-bottom: 0;
+}
+
+.conteos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.ingresos {
+    font-weight: 600;
+    color: var(--ub-exito);
+}
+
+.tabla-contenedor {
+    overflow-x: auto;
+}
+
+.tabla {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.tabla th,
+.tabla td {
+    padding: 10px 8px;
+    text-align: left;
+    border-bottom: 1px solid var(--ub-superficie-variante);
+    vertical-align: middle;
+}
+
+.tabla th {
+    background: var(--ub-superficie-variante);
+    color: var(--ub-superficie-variante-texto);
+    font-size: 0.875rem;
+}
+
+.tabla .acciones .boton {
+    padding: 6px 10px;
+    font-size: 0.875rem;
+}

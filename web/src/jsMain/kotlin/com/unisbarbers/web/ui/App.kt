@@ -10,7 +10,9 @@ import com.unisbarbers.web.api.ServicioCatalogo
 import com.unisbarbers.web.api.ServicioCitas
 import com.unisbarbers.web.api.Sesion
 import com.unisbarbers.web.catalogo.ControladorCatalogo
+import com.unisbarbers.web.citas.ControladorAgenda
 import com.unisbarbers.web.citas.ControladorAgendar
+import com.unisbarbers.web.citas.ControladorMisCitas
 import com.unisbarbers.web.comun.Mensajes
 import com.unisbarbers.web.login.ControladorLogin
 import com.unisbarbers.web.navegacion.Navegacion
@@ -60,6 +62,8 @@ private fun Marco(sesion: Sesion, dependencias: Dependencias, onCerrarSesion: ()
     var seccion by remember { mutableStateOf(Navegacion.inicial(sesion.rol)) }
     val catalogo = remember { ControladorCatalogo(dependencias.catalogo) }
     val agendar = remember { ControladorAgendar(dependencias.catalogo, dependencias.citas, sesion, alExpirar = onExpirar) }
+    val misCitas = remember { ControladorMisCitas(dependencias.citas, sesion, alExpirar = onExpirar) }
+    val agenda = remember { ControladorAgenda(dependencias.citas, sesion, alExpirar = onExpirar) }
     val actual = Navegacion.permitida(sesion.rol, seccion)
 
     Header({ classes("barra") }) {
@@ -101,6 +105,8 @@ private fun Marco(sesion: Sesion, dependencias: Dependencias, onCerrarSesion: ()
                 seccion = Seccion.AGENDAR
             }
             Seccion.AGENDAR -> PantallaAgendar(agendar) { agendar.nuevaCita(); seccion = Seccion.MIS_CITAS }
+            Seccion.MIS_CITAS -> PantallaMisCitas(misCitas) { seccion = Seccion.AGENDAR }
+            Seccion.AGENDA -> PantallaAgenda(agenda)
             else -> EnConstruccion(actual)
         }
     }
