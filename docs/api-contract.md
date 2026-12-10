@@ -15,6 +15,7 @@
 ---
 
 ## Seguridad (RBAC con Token Bearer HMAC-SHA256)
+* Los endpoints marcados con **`[AUTH]`** exigen un token de **cualquier rol** (`CLIENTE` o `ADMIN`); sin token o con token inválido → **`401 Unauthorized`**. Lo que se puede hacer depende del rol (ver cada endpoint).
 * Los endpoints marcados con **`[ADMIN]`** exigen el encabezado:
   ```http
   Authorization: Bearer <token_devuelto_por_login>
@@ -137,7 +138,9 @@
 * Si `fecha` es **hoy**, solo se devuelven las horas **posteriores a la hora actual** (a las 10:30 la primera hora disponible es `"11:00"`).
 * Errores: `400 Bad Request` (fecha pasada o formato inválido), `404 Not Found` (barbero inexistente/inactivo).
 
-### `POST /api/v1/citas` — Generar una nueva cita
+### `POST /api/v1/citas` **`[AUTH]`** — Generar una nueva cita
+La cita queda ligada al usuario del token (`usuario_id`). Un `CLIENTE` agenda para sí mismo; un `ADMIN` puede registrar citas presenciales (recepción).
+
 **Request:**
 ```json
 {
@@ -169,16 +172,19 @@
 * `usuario_id`: usuario que pidió la cita (`null` en citas creadas antes de la v1.2).
 * Errores: `400` (campos vacíos, fecha pasada, hora de hoy que ya pasó, hora fuera de horario), `404` (barbero/servicio inexistente), **`409 Conflict`** (el barbero ya tiene cita activa en esa fecha y hora).
 
-### `GET /api/v1/citas`
+### `GET /api/v1/citas` **`[AUTH]`**
 - Query params opcionales: `fecha=YYYY-MM-DD`, `barbero_id=1`, `estado=PENDIENTE`.
+- `CLIENTE`: devuelve **solo sus citas** ("Mis citas"). `ADMIN`: devuelve todas (agenda de recepción).
 - **Response `200 OK`:** Lista de objetos `CitaOut`.
 
-### `PATCH /api/v1/citas/{id}/estado`
+### `PATCH /api/v1/citas/{id}/estado` **`[AUTH]`**
 **Request:**
 ```json
 { "estado": "CONFIRMADA" }
 ```
 * Transiciones permitidas: `PENDIENTE -> CONFIRMADA | CANCELADA`, `CONFIRMADA -> ATENDIDA | CANCELADA`.
+* `ADMIN`: cualquier transición permitida sobre cualquier cita.
+* `CLIENTE`: solo puede pasar **sus** citas a `CANCELADA` (otro estado → `403`; cita de otro usuario → `404`, como si no existiera).
 * **Response `200 OK`:** Objeto `CitaOut` actualizado.
 
 ### `GET /api/v1/citas/resumen?fecha=2026-12-18` **`[ADMIN]`** — Resumen de Recepción (Escritorio)

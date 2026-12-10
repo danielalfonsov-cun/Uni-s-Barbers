@@ -4,6 +4,7 @@ from datetime import date, datetime
 from typing import Callable, List, Optional
 
 from dominio.entidades import (
+    AccesoDenegadoError,
     Barbero,
     Cita,
     ConflictoHorarioError,
@@ -15,6 +16,7 @@ from dominio.entidades import (
     ReglaNegocioError,
     ResumenDiario,
     Servicio,
+    Solicitante,
     TRANSICIONES_ESTADO,
     Usuario,
     ZONA_HORARIA,
@@ -256,6 +258,32 @@ class AgendamientoService:
         return self._cita_repo.listar(
             fecha=fecha, barbero_id=barbero_id, estado=estado, usuario_id=usuario_id
         )
+
+    def listar_citas_para(
+        self,
+        solicitante: Solicitante,
+        fecha: Optional[str] = None,
+        barbero_id: Optional[int] = None,
+        estado: Optional[str] = None,
+    ) -> List[Cita]:
+        """El ADMIN ve todas las citas; un CLIENTE solo las que él pidió."""
+        usuario_id = None if solicitante.es_admin else solicitante.usuario_id
+        return self.listar_citas(
+            fecha=fecha, barbero_id=barbero_id, estado=estado, usuario_id=usuario_id
+        )
+
+    def cambiar_estado_por(
+        self, solicitante: Solicitante, cita_id: int, nuevo_estado: str
+    ) -> Cita:
+        """El ADMIN gestiona cualquier cita; un CLIENTE solo puede cancelar las suyas."""
+        if not solicitante.es_admin:
+            cita = self._cita_repo.obtener_por_id(cita_id)
+            if cita is None or cita.usuario_id != solicitante.usuario_id:
+                # Misma respuesta que si no existiera: no revela citas de otros clientes.
+                raise RecursoNoEncontradoError("La cita solicitada no existe.")
+            if nuevo_estado != "CANCELADA":
+                raise AccesoDenegadoError("Como cliente solo puedes cancelar tus citas.")
+        return self.cambiar_estado(cita_id, nuevo_estado)
 
     def cambiar_estado(self, cita_id: int, nuevo_estado: str) -> Cita:
         if nuevo_estado not in ESTADOS_VALIDOS:

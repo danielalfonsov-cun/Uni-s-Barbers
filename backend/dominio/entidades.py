@@ -102,6 +102,18 @@ class Cita:
     usuario_id: Optional[int] = None  # usuario que pidió la cita
 
 
+@dataclass(frozen=True)
+class Solicitante:
+    """Usuario autenticado que hace una petición (datos tomados de su token)."""
+
+    usuario_id: int
+    rol: str
+
+    @property
+    def es_admin(self) -> bool:
+        return self.rol == "ADMIN"
+
+
 @dataclass
 class ResumenDiario:
     fecha: str
