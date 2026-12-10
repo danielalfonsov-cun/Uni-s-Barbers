@@ -1205,7 +1205,6 @@ body.con-modal {
     border-radius: 14px;
     background: var(--ub-acento);
     color: var(--ub-acento-texto);
-    border-bottom: 6px solid var(--ub-secundario);
 }
 
 .bienvenida h2 {
