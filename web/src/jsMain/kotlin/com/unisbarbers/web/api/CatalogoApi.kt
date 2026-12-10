@@ -2,10 +2,14 @@ package com.unisbarbers.web.api
 
 import kotlinx.serialization.builtins.ListSerializer
 
-/** Lo que las pantallas de catálogo y gestión necesitan del backend. */
-interface ServicioCatalogo {
+/** Consultas públicas del catálogo (lo único que necesitan el catálogo y agendar). SOLID I. */
+interface CatalogoSoloLectura {
     suspend fun barberos(incluirInactivos: Boolean = false): Resultado<List<Barbero>>
     suspend fun servicios(): Resultado<List<Servicio>>
+}
+
+/** Catálogo completo, con las operaciones de administración. */
+interface ServicioCatalogo : CatalogoSoloLectura {
     suspend fun crearBarbero(token: String, datos: DatosBarbero): Resultado<Barbero>
     suspend fun editarBarbero(token: String, id: Int, datos: DatosBarbero): Resultado<Barbero>
     suspend fun cambiarEstadoBarbero(token: String, id: Int, activo: Boolean): Resultado<Barbero>

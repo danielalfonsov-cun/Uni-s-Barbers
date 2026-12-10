@@ -6,7 +6,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.unisbarbers.web.api.ServicioCatalogo
+import com.unisbarbers.web.api.ServicioCitas
 import com.unisbarbers.web.api.Sesion
+import com.unisbarbers.web.catalogo.ControladorCatalogo
 import com.unisbarbers.web.login.ControladorLogin
 import com.unisbarbers.web.navegacion.Navegacion
 import com.unisbarbers.web.navegacion.Seccion
@@ -26,8 +29,11 @@ import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
 import org.jetbrains.compose.web.dom.Ul
 
+/** Clientes REST que usan las pantallas (se crean una vez en Main.kt). */
+class Dependencias(val catalogo: ServicioCatalogo, val citas: ServicioCitas)
+
 @Composable
-fun App(login: ControladorLogin, registro: ControladorRegistro) {
+fun App(login: ControladorLogin, registro: ControladorRegistro, dependencias: Dependencias) {
     val estado by login.estado.collectAsState()
     var modoRegistro by remember { mutableStateOf(false) }
     val sesion = estado.sesion
@@ -37,15 +43,17 @@ fun App(login: ControladorLogin, registro: ControladorRegistro) {
     } else {
         // key: al cambiar de usuario se reinicia la sección elegida
         androidx.compose.runtime.key(sesion.usuarioId) {
-            Marco(sesion, onCerrarSesion = { modoRegistro = false; login.cerrarSesion() })
+            Marco(sesion, dependencias, onCerrarSesion = { modoRegistro = false; login.cerrarSesion() })
         }
     }
 }
 
 /** Estructura común de la sesión: barra superior con menú del rol + contenido. */
 @Composable
-private fun Marco(sesion: Sesion, onCerrarSesion: () -> Unit) {
+private fun Marco(sesion: Sesion, dependencias: Dependencias, onCerrarSesion: () -> Unit) {
     var seccion by remember { mutableStateOf(Navegacion.inicial(sesion.rol)) }
+    var servicioElegido by remember { mutableStateOf<Int?>(null) }
+    val catalogo = remember { ControladorCatalogo(dependencias.catalogo) }
     val actual = Navegacion.permitida(sesion.rol, seccion)
 
     Header({ classes("barra") }) {
@@ -80,12 +88,18 @@ private fun Marco(sesion: Sesion, onCerrarSesion: () -> Unit) {
 
     Main({ classes("contenido") }) {
         H1({ classes("titulo-seccion") }) { Text(actual.titulo) }
-        Contenido(actual)
+        when (actual) {
+            Seccion.CATALOGO -> PantallaCatalogo(catalogo) { servicioId ->
+                servicioElegido = servicioId
+                seccion = Seccion.AGENDAR
+            }
+            else -> EnConstruccion(actual)
+        }
     }
 }
 
 @Composable
-private fun Contenido(seccion: Seccion) {
+private fun EnConstruccion(seccion: Seccion) {
     Div({ classes("panel") }) {
         H2 { Text("En construcción") }
         P { Text("La sección «${seccion.titulo}» estará disponible pronto.") }

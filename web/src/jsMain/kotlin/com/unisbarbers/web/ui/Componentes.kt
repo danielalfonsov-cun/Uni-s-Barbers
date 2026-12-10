@@ -47,3 +47,11 @@ fun Aviso(mensaje: String?) {
 fun Cargando(visible: Boolean, texto: String = "Cargando…") {
     if (visible) P({ classes("cargando"); attr("role", "status") }) { Text(texto) }
 }
+
+/** Chip con los colores del estado de cita definidos en shared/theme. */
+@Composable
+fun ChipEstado(estado: String) {
+    org.jetbrains.compose.web.dom.Span({ classes("chip-estado", "estado-${estado.lowercase()}") }) {
+        Text(com.unisbarbers.web.comun.Formato.estado(estado))
+    }
+}

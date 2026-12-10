@@ -296,3 +296,58 @@ body {
     margin-top: 0;
     font-size: 1.25rem;
 }
+
+/* ------------------------------ Catálogo ------------------------------ */
+
+.rejilla {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+}
+
+.item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 16px;
+    border: 1px solid var(--ub-superficie-variante);
+    border-radius: 10px;
+}
+
+.item h3 {
+    margin: 0;
+    font-size: 1.05rem;
+}
+
+.item p {
+    margin: 0;
+}
+
+.item .boton {
+    margin-top: 8px;
+}
+
+.detalle {
+    color: var(--ub-superficie-variante-texto);
+}
+
+.precio {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--ub-primario);
+}
+
+/* Chips de estado de cita: colores de TemaBarberia.estadosCita */
+.chip-estado {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.estado-pendiente { background: var(--ub-estado-pendiente); color: var(--ub-estado-pendiente-texto); }
+.estado-confirmada { background: var(--ub-estado-confirmada); color: var(--ub-estado-confirmada-texto); }
+.estado-atendida { background: var(--ub-estado-atendida); color: var(--ub-estado-atendida-texto); }
+.estado-cancelada { background: var(--ub-estado-cancelada); color: var(--ub-estado-cancelada-texto); }

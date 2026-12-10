@@ -2,12 +2,15 @@ package com.unisbarbers.web
 
 import com.unisbarbers.theme.CssTema
 import com.unisbarbers.web.api.AuthApi
+import com.unisbarbers.web.api.CatalogoApi
+import com.unisbarbers.web.api.CitasApi
 import com.unisbarbers.web.api.ClienteHttpFetch
 import com.unisbarbers.web.login.ControladorLogin
 import com.unisbarbers.web.registro.ControladorRegistro
 import com.unisbarbers.web.sesion.AlmacenLocalStorage
 import com.unisbarbers.web.sesion.RepositorioSesion
 import com.unisbarbers.web.ui.App
+import com.unisbarbers.web.ui.Dependencias
 import kotlinx.browser.document
 import org.jetbrains.compose.web.renderComposable
 
@@ -22,9 +25,10 @@ fun main() {
     val auth = AuthApi(API_BASE, http)
     val login = ControladorLogin(servicio = auth, sesiones = RepositorioSesion(AlmacenLocalStorage()))
     val registro = ControladorRegistro(servicio = auth, alIniciarSesion = login::iniciarSesion)
+    val dependencias = Dependencias(catalogo = CatalogoApi(API_BASE, http), citas = CitasApi(API_BASE, http))
 
     renderComposable(rootElementId = "root") {
-        App(login, registro)
+        App(login, registro, dependencias)
     }
 }
 
