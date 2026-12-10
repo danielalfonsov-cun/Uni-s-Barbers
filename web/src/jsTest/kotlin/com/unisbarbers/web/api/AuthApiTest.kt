@@ -7,20 +7,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-
-/** Cliente HTTP falso: registra la petición y devuelve una respuesta preparada. */
-private class ClienteHttpFalso(
-    private val respuesta: () -> RespuestaHttp,
-) : ClienteHttp {
-    var urlRecibida: String? = null
-    var cuerpoRecibido: String? = null
-
-    override suspend fun postJson(url: String, cuerpoJson: String): RespuestaHttp {
-        urlRecibida = url
-        cuerpoRecibido = cuerpoJson
-        return respuesta()
-    }
-}
+import kotlin.test.assertNull
 
 class AuthApiTest {
 
@@ -33,19 +20,21 @@ class AuthApiTest {
 
     @Test
     fun enviaLasCredencialesAlEndpointDelContrato() = runTest {
-        val http = ClienteHttpFalso { RespuestaHttp(200, respuestaExitosa) }
+        val http = ClienteHttpFalso(RespuestaHttp(200, respuestaExitosa))
 
         AuthApi(base, http).login("cliente@barberia.com", "cliente123")
 
-        assertEquals("$base/auth/login", http.urlRecibida)
-        val cuerpo = Json.parseToJsonElement(http.cuerpoRecibido!!).jsonObject
+        assertEquals(Metodo.POST, http.ultima.metodo)
+        assertEquals("$base/auth/login", http.ultima.url)
+        assertNull(http.ultima.token)
+        val cuerpo = Json.parseToJsonElement(http.ultima.cuerpo!!).jsonObject
         assertEquals("cliente@barberia.com", cuerpo["email"]!!.jsonPrimitive.content)
         assertEquals("cliente123", cuerpo["password"]!!.jsonPrimitive.content)
     }
 
     @Test
     fun conRespuesta200DevuelveLaSesion() = runTest {
-        val http = ClienteHttpFalso { RespuestaHttp(200, respuestaExitosa) }
+        val http = ClienteHttpFalso(RespuestaHttp(200, respuestaExitosa))
 
         val resultado = AuthApi(base, http).login("cliente@barberia.com", "cliente123")
 
@@ -55,14 +44,14 @@ class AuthApiTest {
 
     @Test
     fun con401IndicaCredencialesInvalidas() = runTest {
-        val http = ClienteHttpFalso { RespuestaHttp(401, """{"detail": "Credenciales inválidas"}""") }
+        val http = ClienteHttpFalso(RespuestaHttp(401, """{"detail": "Credenciales inválidas"}"""))
 
         assertIs<ResultadoLogin.CredencialesInvalidas>(AuthApi(base, http).login("x@y.com", "mala"))
     }
 
     @Test
     fun conErrorDelServidorDevuelveElDetalle() = runTest {
-        val http = ClienteHttpFalso { RespuestaHttp(500, """{"detail": "Fallo interno"}""") }
+        val http = ClienteHttpFalso(RespuestaHttp(500, """{"detail": "Fallo interno"}"""))
 
         val resultado = AuthApi(base, http).login("x@y.com", "clave")
 
@@ -72,15 +61,41 @@ class AuthApiTest {
 
     @Test
     fun siLaRespuestaNoEsJsonValidoEsUnErrorDelServidor() = runTest {
-        val http = ClienteHttpFalso { RespuestaHttp(200, "<html>proxy</html>") }
+        val http = ClienteHttpFalso(RespuestaHttp(200, "<html>proxy</html>"))
 
         assertIs<ResultadoLogin.ErrorServidor>(AuthApi(base, http).login("x@y.com", "clave"))
     }
 
     @Test
     fun siNoHayConexionLoIndica() = runTest {
-        val http = ClienteHttpFalso { throw RuntimeException("Failed to fetch") }
+        val http = ClienteHttpFalso(RespuestaHttp(200, "")).apply { sinConexion = true }
 
         assertIs<ResultadoLogin.SinConexion>(AuthApi(base, http).login("x@y.com", "clave"))
+    }
+
+    // ------------------------------- Registro -------------------------------
+
+    @Test
+    fun registrarEnviaNombreCorreoYClaveYDevuelveLaSesion() = runTest {
+        val http = ClienteHttpFalso(RespuestaHttp(201, respuestaExitosa))
+
+        val resultado = AuthApi(base, http).registrar("Juan Pérez", "juan@correo.com", "clave123")
+
+        assertEquals("$base/auth/register", http.ultima.url)
+        val cuerpo = Json.parseToJsonElement(http.ultima.cuerpo!!).jsonObject
+        assertEquals("Juan Pérez", cuerpo["nombre"]!!.jsonPrimitive.content)
+        assertIs<Resultado.Exito<Sesion>>(resultado)
+        assertEquals("CLIENTE", resultado.valor.rol)
+    }
+
+    @Test
+    fun registrarUnCorreoExistenteDevuelveElMensajeDelBackend() = runTest {
+        val http = ClienteHttpFalso(RespuestaHttp(409, """{"detail": "Ya existe una cuenta registrada con ese correo."}"""))
+
+        val resultado = AuthApi(base, http).registrar("Juan", "cliente@barberia.com", "clave123")
+
+        assertIs<Resultado.Error>(resultado)
+        assertEquals(409, resultado.codigo)
+        assertEquals("Ya existe una cuenta registrada con ese correo.", resultado.mensaje)
     }
 }
