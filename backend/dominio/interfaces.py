@@ -11,15 +11,31 @@ class IUsuarioRepository(ABC):
     def buscar_por_email(self, email: str) -> Optional[Usuario]:
         """Retorna un usuario por correo electrónico o None si no existe."""
 
+    @abstractmethod
+    def crear(self, nombre: str, email: str, password_hash: str, rol: str) -> Usuario:
+        """Persiste un nuevo usuario y lo retorna."""
+
 
 class IBarberoRepository(ABC):
     @abstractmethod
     def listar_activos(self) -> List[Barbero]:
-        """Retorna los barberos activos."""
+        """Retorna únicamente los barberos activos."""
+
+    @abstractmethod
+    def listar_todos(self) -> List[Barbero]:
+        """Retorna todos los barberos (activos e inactivos)."""
 
     @abstractmethod
     def obtener_por_id(self, barbero_id: int) -> Optional[Barbero]:
         """Busca un barbero por su identificador."""
+
+    @abstractmethod
+    def crear(self, nombre: str, especialidad: str) -> Barbero:
+        """Registra un nuevo barbero activo."""
+
+    @abstractmethod
+    def actualizar_estado(self, barbero_id: int, activo: bool) -> Barbero:
+        """Activa o desactiva un barbero existente."""
 
 
 class IServicioRepository(ABC):
@@ -30,6 +46,16 @@ class IServicioRepository(ABC):
     @abstractmethod
     def obtener_por_id(self, servicio_id: int) -> Optional[Servicio]:
         """Busca un servicio por su identificador."""
+
+    @abstractmethod
+    def crear(self, nombre: str, duracion_min: int, precio: int) -> Servicio:
+        """Crea un nuevo servicio en el catálogo."""
+
+    @abstractmethod
+    def actualizar(
+        self, servicio_id: int, nombre: str, duracion_min: int, precio: int
+    ) -> Servicio:
+        """Actualiza los datos de un servicio existente."""
 
 
 class ICitaRepository(ABC):

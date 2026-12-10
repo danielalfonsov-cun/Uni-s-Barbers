@@ -4,7 +4,14 @@ from pathlib import Path
 import sqlite3
 from typing import List, Optional
 
-from dominio.entidades import Barbero, Cita, ConflictoHorarioError, Servicio, Usuario
+from dominio.entidades import (
+    Barbero,
+    Cita,
+    ConflictoHorarioError,
+    ConflictoRecursoError,
+    Servicio,
+    Usuario,
+)
 from dominio.interfaces import (
     IBarberoRepository,
     ICitaRepository,
@@ -37,10 +44,42 @@ class SqliteUsuarioRepository(IUsuarioRepository):
         finally:
             conn.close()
 
+    def crear(self, nombre: str, email: str, password_hash: str, rol: str) -> Usuario:
+        conn = obtener_conexion(self._db_path)
+        try:
+            cursor = conn.execute(
+                "INSERT INTO usuarios (nombre, email, password_hash, rol) VALUES (?, ?, ?, ?)",
+                (nombre, email.lower(), password_hash, rol),
+            )
+            conn.commit()
+            return Usuario(
+                id=cursor.lastrowid,
+                nombre=nombre,
+                email=email.lower(),
+                password_hash=password_hash,
+                rol=rol,
+            )
+        except sqlite3.IntegrityError as exc:
+            conn.rollback()
+            raise ConflictoRecursoError(
+                "Ya existe una cuenta registrada con ese correo."
+            ) from exc
+        finally:
+            conn.close()
+
 
 class SqliteBarberoRepository(IBarberoRepository):
     def __init__(self, db_path: Path = DEFAULT_DB_PATH) -> None:
         self._db_path = db_path
+
+    @staticmethod
+    def _row_a_barbero(row: sqlite3.Row) -> Barbero:
+        return Barbero(
+            id=row["id"],
+            nombre=row["nombre"],
+            especialidad=row["especialidad"],
+            activo=bool(row["activo"]),
+        )
 
     def listar_activos(self) -> List[Barbero]:
         conn = obtener_conexion(self._db_path)
@@ -48,33 +87,61 @@ class SqliteBarberoRepository(IBarberoRepository):
             rows = conn.execute(
                 "SELECT id, nombre, especialidad, activo FROM barberos WHERE activo = 1 ORDER BY id"
             ).fetchall()
-            return [
-                Barbero(
-                    id=r["id"],
-                    nombre=r["nombre"],
-                    especialidad=r["especialidad"],
-                    activo=bool(r["activo"]),
-                )
-                for r in rows
-            ]
+            return [self._row_a_barbero(r) for r in rows]
+        finally:
+            conn.close()
+
+    def listar_todos(self) -> List[Barbero]:
+        conn = obtener_conexion(self._db_path)
+        try:
+            rows = conn.execute(
+                "SELECT id, nombre, especialidad, activo FROM barberos ORDER BY id"
+            ).fetchall()
+            return [self._row_a_barbero(r) for r in rows]
         finally:
             conn.close()
 
     def obtener_por_id(self, barbero_id: int) -> Optional[Barbero]:
         conn = obtener_conexion(self._db_path)
         try:
-            r = conn.execute(
+            row = conn.execute(
                 "SELECT id, nombre, especialidad, activo FROM barberos WHERE id = ?",
                 (barbero_id,),
             ).fetchone()
-            if r is None:
-                return None
-            return Barbero(
-                id=r["id"],
-                nombre=r["nombre"],
-                especialidad=r["especialidad"],
-                activo=bool(r["activo"]),
+            return self._row_a_barbero(row) if row is not None else None
+        finally:
+            conn.close()
+
+    def crear(self, nombre: str, especialidad: str) -> Barbero:
+        conn = obtener_conexion(self._db_path)
+        try:
+            cursor = conn.execute(
+                "INSERT INTO barberos (nombre, especialidad, activo) VALUES (?, ?, 1)",
+                (nombre, especialidad),
             )
+            conn.commit()
+            return Barbero(
+                id=cursor.lastrowid,
+                nombre=nombre,
+                especialidad=especialidad,
+                activo=True,
+            )
+        finally:
+            conn.close()
+
+    def actualizar_estado(self, barbero_id: int, activo: bool) -> Barbero:
+        conn = obtener_conexion(self._db_path)
+        try:
+            conn.execute(
+                "UPDATE barberos SET activo = ? WHERE id = ?",
+                (1 if activo else 0, barbero_id),
+            )
+            conn.commit()
+            row = conn.execute(
+                "SELECT id, nombre, especialidad, activo FROM barberos WHERE id = ?",
+                (barbero_id,),
+            ).fetchone()
+            return self._row_a_barbero(row)
         finally:
             conn.close()
 
@@ -83,39 +150,68 @@ class SqliteServicioRepository(IServicioRepository):
     def __init__(self, db_path: Path = DEFAULT_DB_PATH) -> None:
         self._db_path = db_path
 
+    @staticmethod
+    def _row_a_servicio(row: sqlite3.Row) -> Servicio:
+        return Servicio(
+            id=row["id"],
+            nombre=row["nombre"],
+            duracion_min=row["duracion_min"],
+            precio=row["precio"],
+        )
+
     def listar_todos(self) -> List[Servicio]:
         conn = obtener_conexion(self._db_path)
         try:
             rows = conn.execute(
                 "SELECT id, nombre, duracion_min, precio FROM servicios ORDER BY id"
             ).fetchall()
-            return [
-                Servicio(
-                    id=r["id"],
-                    nombre=r["nombre"],
-                    duracion_min=r["duracion_min"],
-                    precio=r["precio"],
-                )
-                for r in rows
-            ]
+            return [self._row_a_servicio(r) for r in rows]
         finally:
             conn.close()
 
     def obtener_por_id(self, servicio_id: int) -> Optional[Servicio]:
         conn = obtener_conexion(self._db_path)
         try:
-            r = conn.execute(
+            row = conn.execute(
                 "SELECT id, nombre, duracion_min, precio FROM servicios WHERE id = ?",
                 (servicio_id,),
             ).fetchone()
-            if r is None:
-                return None
-            return Servicio(
-                id=r["id"],
-                nombre=r["nombre"],
-                duracion_min=r["duracion_min"],
-                precio=r["precio"],
+            return self._row_a_servicio(row) if row is not None else None
+        finally:
+            conn.close()
+
+    def crear(self, nombre: str, duracion_min: int, precio: int) -> Servicio:
+        conn = obtener_conexion(self._db_path)
+        try:
+            cursor = conn.execute(
+                "INSERT INTO servicios (nombre, duracion_min, precio) VALUES (?, ?, ?)",
+                (nombre, duracion_min, precio),
             )
+            conn.commit()
+            return Servicio(
+                id=cursor.lastrowid,
+                nombre=nombre,
+                duracion_min=duracion_min,
+                precio=precio,
+            )
+        finally:
+            conn.close()
+
+    def actualizar(
+        self, servicio_id: int, nombre: str, duracion_min: int, precio: int
+    ) -> Servicio:
+        conn = obtener_conexion(self._db_path)
+        try:
+            conn.execute(
+                "UPDATE servicios SET nombre = ?, duracion_min = ?, precio = ? WHERE id = ?",
+                (nombre, duracion_min, precio, servicio_id),
+            )
+            conn.commit()
+            row = conn.execute(
+                "SELECT id, nombre, duracion_min, precio FROM servicios WHERE id = ?",
+                (servicio_id,),
+            ).fetchone()
+            return self._row_a_servicio(row)
         finally:
             conn.close()
 
