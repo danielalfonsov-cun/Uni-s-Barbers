@@ -1,0 +1,52 @@
+---
+title: Vista de desarrollo · Componentes y paquetes
+config:
+  theme: base
+  fontFamily: 'Segoe UI, Arial, sans-serif'
+  htmlLabels: false
+  themeCSS: |
+    .edgeLabel rect { fill: #fff; opacity: 1; }
+  themeVariables:
+    primaryColor: "#fff9ef"
+    primaryTextColor: "#292222"
+    primaryBorderColor: "#8a342e"
+    lineColor: "#5c514e"
+    fontFamily: "Segoe UI, Arial, sans-serif"
+    fontSize: "15px"
+  flowchart:
+    htmlLabels: false
+    curve: linear
+    nodeSpacing: 22
+    rankSpacing: 32
+---
+flowchart LR
+    subgraph clientes["Clientes"]
+        direction TB
+        web["«component»<br/>Web Kotlin/JS<br/>Compose HTML · controladores · cliente HTTP"]
+        desktop["«component»<br/>Desktop Java 17<br/>Swing · AuthClient/AgendaClient · tema local"]
+        mobile["«component»<br/>Móvil previsto<br/>Kotlin Android · Retrofit"]
+    end
+
+    theme["«component»<br/>shared/theme<br/>Kotlin Multiplatform · variables CSS"]
+    rest["«interface» REST del backend<br/>HTTP / JSON · /api/v1"]
+
+    subgraph backend["Backend Python · main.py compone las tres capas"]
+        direction LR
+        api["«package»<br/>Presentación<br/>FastAPI · rutas y DTO"]
+        domain["«package»<br/>Dominio<br/>entidades · servicios · puertos"]
+        repository["«package»<br/>Repositorio<br/>adaptadores SQLite"]
+        database[("SQLite<br/>schema.sql")]
+
+        api -->|invoca casos de uso| domain
+        repository -. "implementa puertos" .-> domain
+        repository -->|SQL| database
+    end
+
+    web -. usa tema .-> theme
+    web --> rest
+    desktop --> rest
+    mobile -.-> rest
+    rest --> api
+
+    classDef previsto fill:#eeeeee,stroke:#7a7472,color:#292222,stroke-width:1.2px,stroke-dasharray:6 4;
+    class mobile previsto;
