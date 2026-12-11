@@ -1,6 +1,6 @@
 # Generador de Citas para Barbería — Sistema Multiplataforma (ACA Final)
 
-Sistema multiplataforma integrado desarrollado para la asignatura **Arquitectura de Software (`ISP04`) — Ingeniería de Sistemas (CUN)**, compuesto por un servidor central API REST y tres entornos clientes conectados en tiempo real: **Sitio Web**, **Software de Escritorio (`.jar`)** y **Aplicación Móvil (`.apk`)**.
+Sistema multiplataforma desarrollado para la asignatura **Arquitectura de Software (`ISP04`) — Ingeniería de Sistemas (CUN)**. La API REST centraliza las citas de la barbería. Web y Desktop consultan la misma agenda y muestran los cambios al volver a consultarla. El proyecto también contempla un cliente móvil.
 
 ---
 
@@ -17,7 +17,7 @@ Sistema multiplataforma integrado desarrollado para la asignatura **Arquitectura
 | Carpeta | Tecnología | Integrante y Rol Responsable | Rama Git |
 | :--- | :--- | :--- | :--- |
 | `/backend` y `/database` | Python 3.11+, FastAPI, SQLite, PyTest | **Daniel** — Integrante 1 (Arquitecto & Backend Lead) | `Daniel` |
-| `/web` | HTML5, CSS3, JavaScript (Fetch API) | **Santiago** — Integrante 2 (Frontend Web & IEEE Lead) | `Santiago` |
+| `/web` y `/shared/theme` | Kotlin/JS (compila a HTML/CSS/JS), Gradle, `kotlin.test` ([ADR-004](docs/adrs/ADR-004-web-en-kotlin-y-tema-visual-compartido.md)) | **Santiago** — Integrante 2 (Frontend Web & IEEE Lead) | `Santiago` |
 | `/desktop` | Java 17+, Swing, `HttpClient`, Gson (`.jar`) | **Jonathan** — Integrante 3 (Desktop & Diagramas 4+1 Lead) | `Jonathan` |
 | `/mobile` | Kotlin, Android Studio, Retrofit (`.apk`) | **Brian** — Integrante 4 (Mobile & QA/Video Lead) | `Brian` |
 | `/docs` | Contrato API, ADRs, Diagramas UML 4+1 | Compartido (ADRs: Daniel · Diagramas 4+1: Jonathan) | Pull Requests a `main` |
@@ -54,6 +54,16 @@ uvicorn main:app --reload --host 0.0.0.0 --port 8000
 | :--- | :--- | :--- |
 | **ADMIN** (Recepción / Escritorio) | `admin@barberia.com` | `admin123` |
 | **CLIENTE** (Web / Móvil) | `cliente@barberia.com` | `cliente123` |
+
+### Ejecutar la entrega Desktop
+
+Con la API iniciada en el puerto 8000, abre otra terminal en la raíz del repositorio y ejecuta el [JAR de recepción](releases/barberia-desktop.jar) con Java 17 o superior.
+
+```powershell
+java -jar releases/barberia-desktop.jar
+```
+
+La prueba de entrega verificó que una cita creada en Web y confirmada en Swing aparece como **Confirmada** en **Mis citas**. Consulta los [pasos y el resultado de la prueba](desktop/README.md#comprobar-la-agenda-compartida).
 
 ---
 

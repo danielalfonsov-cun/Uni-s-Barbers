@@ -1,9 +1,10 @@
 """Servicios de la Capa de Dominio (lógica de negocio pura, apta para TDD - G6.pdf)."""
 
-from datetime import date
+from datetime import date, datetime
 from typing import Callable, List, Optional
 
 from dominio.entidades import (
+    AccesoDenegadoError,
     Barbero,
     Cita,
     ConflictoHorarioError,
@@ -15,8 +16,10 @@ from dominio.entidades import (
     ReglaNegocioError,
     ResumenDiario,
     Servicio,
+    Solicitante,
     TRANSICIONES_ESTADO,
     Usuario,
+    ZONA_HORARIA,
 )
 from dominio.interfaces import (
     IBarberoRepository,
@@ -40,6 +43,21 @@ def _validar_fecha_no_pasada(fecha_str: str, hoy_fn: Callable[[], date]) -> None
     fecha_obj = _validar_formato_fecha(fecha_str)
     if fecha_obj < hoy_fn():
         raise ReglaNegocioError("No se puede consultar ni agendar en una fecha pasada.")
+
+
+def ahora_colombia() -> datetime:
+    return datetime.now(ZONA_HORARIA)
+
+
+def hoy_colombia() -> date:
+    return ahora_colombia().date()
+
+
+def _hora_ya_paso(fecha_str: str, hora: str, hoy: date, ahora: datetime) -> bool:
+    """Una franja de hoy ya no se puede tomar si su hora de inicio no es posterior a la actual."""
+    if date.fromisoformat(fecha_str) != hoy:
+        return False
+    return hora <= ahora.strftime("%H:%M")
 
 
 class AuthService:
@@ -96,11 +114,21 @@ class CatalogoService:
         return self._barbero_repo.listar_activos()
 
     def crear_barbero(self, nombre: str, especialidad: str) -> Barbero:
+        self._validar_datos_barbero(nombre, especialidad)
+        return self._barbero_repo.crear(nombre.strip(), especialidad.strip())
+
+    def actualizar_barbero(self, barbero_id: int, nombre: str, especialidad: str) -> Barbero:
+        self._validar_datos_barbero(nombre, especialidad)
+        if self._barbero_repo.obtener_por_id(barbero_id) is None:
+            raise RecursoNoEncontradoError("El barbero solicitado no existe.")
+        return self._barbero_repo.actualizar(barbero_id, nombre.strip(), especialidad.strip())
+
+    @staticmethod
+    def _validar_datos_barbero(nombre: str, especialidad: str) -> None:
         if not nombre or len(nombre.strip()) < 2:
             raise ReglaNegocioError("El nombre del barbero es obligatorio.")
         if not especialidad or len(especialidad.strip()) < 3:
             raise ReglaNegocioError("La especialidad del barbero es obligatoria.")
-        return self._barbero_repo.crear(nombre.strip(), especialidad.strip())
 
     def cambiar_estado_barbero(self, barbero_id: int, activo: bool) -> Barbero:
         barbero = self._barbero_repo.obtener_por_id(barbero_id)
@@ -139,11 +167,13 @@ class GeneradorDisponibilidadService:
         self,
         barbero_repo: IBarberoRepository,
         cita_repo: ICitaRepository,
-        hoy_fn: Callable[[], date] = date.today,
+        hoy_fn: Callable[[], date] = hoy_colombia,
+        ahora_fn: Callable[[], datetime] = ahora_colombia,
     ) -> None:
         self._barbero_repo = barbero_repo
         self._cita_repo = cita_repo
         self._hoy_fn = hoy_fn
+        self._ahora_fn = ahora_fn
 
     def obtener_horas_disponibles(self, barbero_id: int, fecha: str) -> List[str]:
         _validar_fecha_no_pasada(fecha, self._hoy_fn)
@@ -153,7 +183,12 @@ class GeneradorDisponibilidadService:
             raise RecursoNoEncontradoError("El barbero seleccionado no existe o está inactivo.")
 
         ocupadas = set(self._cita_repo.horas_ocupadas(barbero_id, fecha))
-        return [hora for hora in HORAS_LABORALES if hora not in ocupadas]
+        hoy, ahora = self._hoy_fn(), self._ahora_fn()
+        return [
+            hora
+            for hora in HORAS_LABORALES
+            if hora not in ocupadas and not _hora_ya_paso(fecha, hora, hoy, ahora)
+        ]
 
 
 class AgendamientoService:
@@ -162,12 +197,14 @@ class AgendamientoService:
         cita_repo: ICitaRepository,
         barbero_repo: IBarberoRepository,
         servicio_repo: IServicioRepository,
-        hoy_fn: Callable[[], date] = date.today,
+        hoy_fn: Callable[[], date] = hoy_colombia,
+        ahora_fn: Callable[[], datetime] = ahora_colombia,
     ) -> None:
         self._cita_repo = cita_repo
         self._barbero_repo = barbero_repo
         self._servicio_repo = servicio_repo
         self._hoy_fn = hoy_fn
+        self._ahora_fn = ahora_fn
 
     def generar_cita(
         self,
@@ -177,6 +214,7 @@ class AgendamientoService:
         servicio_id: int,
         fecha: str,
         hora: str,
+        usuario_id: Optional[int] = None,
     ) -> Cita:
         if not cliente_nombre or not cliente_nombre.strip():
             raise ReglaNegocioError("El nombre del cliente es obligatorio.")
@@ -189,6 +227,9 @@ class AgendamientoService:
             raise ReglaNegocioError(
                 f"Hora fuera del horario laboral permitido ({HORAS_LABORALES[0]} a {HORAS_LABORALES[-1]})."
             )
+
+        if _hora_ya_paso(fecha, hora, self._hoy_fn(), self._ahora_fn()):
+            raise ReglaNegocioError(f"La hora {hora} de hoy ya pasó; elige una hora posterior.")
 
         barbero = self._barbero_repo.obtener_por_id(barbero_id)
         if barbero is None or not barbero.activo:
@@ -210,6 +251,7 @@ class AgendamientoService:
             servicio_id=servicio_id,
             fecha=fecha,
             hora=hora,
+            usuario_id=usuario_id,
         )
 
     def listar_citas(
@@ -217,12 +259,41 @@ class AgendamientoService:
         fecha: Optional[str] = None,
         barbero_id: Optional[int] = None,
         estado: Optional[str] = None,
+        usuario_id: Optional[int] = None,
     ) -> List[Cita]:
         if fecha is not None:
             _validar_formato_fecha(fecha)
         if estado is not None and estado not in ESTADOS_VALIDOS:
             raise ReglaNegocioError(f"Estado inválido: {estado}.")
-        return self._cita_repo.listar(fecha=fecha, barbero_id=barbero_id, estado=estado)
+        return self._cita_repo.listar(
+            fecha=fecha, barbero_id=barbero_id, estado=estado, usuario_id=usuario_id
+        )
+
+    def listar_citas_para(
+        self,
+        solicitante: Solicitante,
+        fecha: Optional[str] = None,
+        barbero_id: Optional[int] = None,
+        estado: Optional[str] = None,
+    ) -> List[Cita]:
+        """El ADMIN ve todas las citas; un CLIENTE solo las que él pidió."""
+        usuario_id = None if solicitante.es_admin else solicitante.usuario_id
+        return self.listar_citas(
+            fecha=fecha, barbero_id=barbero_id, estado=estado, usuario_id=usuario_id
+        )
+
+    def cambiar_estado_por(
+        self, solicitante: Solicitante, cita_id: int, nuevo_estado: str
+    ) -> Cita:
+        """El ADMIN gestiona cualquier cita; un CLIENTE solo puede cancelar las suyas."""
+        if not solicitante.es_admin:
+            cita = self._cita_repo.obtener_por_id(cita_id)
+            if cita is None or cita.usuario_id != solicitante.usuario_id:
+                # Misma respuesta que si no existiera: no revela citas de otros clientes.
+                raise RecursoNoEncontradoError("La cita solicitada no existe.")
+            if nuevo_estado != "CANCELADA":
+                raise AccesoDenegadoError("Como cliente solo puedes cancelar tus citas.")
+        return self.cambiar_estado(cita_id, nuevo_estado)
 
     def cambiar_estado(self, cita_id: int, nuevo_estado: str) -> Cita:
         if nuevo_estado not in ESTADOS_VALIDOS:

@@ -1,10 +1,26 @@
-# Diagramas Arquitectónicos — Modelo 4+1 Vistas (UML)
+# Diagramas UML 4+1 de Uni’s Barbers
 
-Responsable principal: **Jonathan (Integrante 3)** (apoyo de todo el equipo).
+Responsable de la documentación: **Jonathan (Integrante 3)**. Las vistas siguen el [ADR-002](../adrs/ADR-002-modelo-4-mas-1-vistas-kruchten.md) y describen la API de `Santiago` (`8a84214`) junto con el código actual de Web y Desktop en `Jonathan`.
 
-Colocar aquí los diagramas exportados (PNG/SVG + archivos fuente `.drawio` o `.mmd`):
-1. `01_vista_logica_clases.png` — Diagrama de Clases Conceptual (`Usuario`, `Barbero`, `Servicio`, `Cita`).
-2. `02_vista_desarrollo_componentes.png` — Diagrama de Componentes/Paquetes (Web, Escritorio, Móvil y 3 capas Backend).
-3. `03_vista_procesos_secuencia.png` — Diagrama de Secuencia (*Generar cita con validación de disponibilidad*).
-4. `04_vista_fisica_despliegue.png` — Diagrama de Despliegue (Navegador, PC Java, Celular Android, Servidor API, SQLite).
-5. `05_escenarios_casos_uso.png` — Diagrama de Casos de Uso UML (`Cliente`, `Barbero`, `Administrador`).
+| Vista | Editable | Exportación | Evidencia principal |
+| --- | --- | --- | --- |
+| 1. Lógica · Clases | [Mermaid](01_vista_logica_clases.mmd) | [SVG](01_vista_logica_clases.svg) | [Entidades del backend](../../backend/dominio/entidades.py) y [esquema SQLite](../../database/schema.sql). |
+| 2. Desarrollo · Componentes | [Mermaid](02_vista_desarrollo_componentes.mmd) | [SVG](02_vista_desarrollo_componentes.svg) | [Composición del backend](../../backend/main.py), [Desktop](../../desktop/README.md), [Web](../../web/README.md) y [ADR-004](../adrs/ADR-004-web-en-kotlin-y-tema-visual-compartido.md). |
+| 3. Procesos · Secuencia | [Mermaid](03_vista_procesos_secuencia.mmd) | [SVG](03_vista_procesos_secuencia.svg) | [Formulario Swing](../../desktop/src/main/java/com/unisbarbers/desktop/ui/CitaPresencialDialog.java), [rutas FastAPI](../../backend/presentacion/routes.py) y [contrato de citas](../api-contract.md#5-disponibilidad-y-citas). |
+| 4. Física · Despliegue | [Mermaid](04_vista_fisica_despliegue.mmd) | [SVG](04_vista_fisica_despliegue.svg) | [Arranque de la API](../../README.md), [servidor Web de desarrollo](../../web/README.md#levantar-la-web-desde-la-raíz-del-repositorio) y [ruta de SQLite](../../backend/repositorio/db.py). |
+| +1. Escenarios · Casos de uso | [Mermaid](05_escenarios_casos_uso.mmd) | [SVG](05_escenarios_casos_uso.svg) | [Funciones de Web por rol](../../web/README.md#qué-hace-cada-rol), [agenda Desktop](../../desktop/README.md) y [permisos de la API](../api-contract.md#5-disponibilidad-y-citas). |
+
+## Alcance de las vistas
+
+- En una cita presencial, `usuario_id` identifica a la cuenta `ADMIN` que la registra. El nombre y teléfono identifican al cliente atendido. Las citas anteriores a la migración pueden tener `usuario_id` nulo.
+- El barbero se modela como una entidad del catálogo y como interesado del negocio. Los roles de cuenta implementados son `ADMIN` y `CLIENTE`.
+- El módulo Móvil se marca como previsto porque en este árbol se encuentra su [README](../../mobile/README.md). Web usa el tema compartido. Desktop conserva su presentación Swing y su empaquetado Maven.
+- La vista física representa la topología local. El navegador carga la Web desde el servidor de desarrollo en el puerto `8080`. Los clientes pueden compartir el PC con el backend o apuntar al host que corresponda. [render.yaml](../../render.yaml) describe una opción de despliegue y configura SQLite en `/tmp/barberia.db`.
+
+## Actualizar las exportaciones
+
+Edita el archivo `.mmd` y vuelve a exportarlo con Mermaid CLI. Ejemplo desde la raíz del repositorio:
+
+```powershell
+mmdc -i docs/diagramas/03_vista_procesos_secuencia.mmd -o docs/diagramas/03_vista_procesos_secuencia.svg -b white
+```
