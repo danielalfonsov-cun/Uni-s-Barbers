@@ -1,0 +1,52 @@
+---
+title: Vista física · Despliegue de Uni’s Barbers
+config:
+  theme: base
+  fontFamily: 'Segoe UI, Arial, sans-serif'
+  htmlLabels: false
+  themeCSS: |
+    .edgeLabel rect { fill: #fff; opacity: 1; }
+  flowchart:
+    htmlLabels: false
+    curve: linear
+    rankSpacing: 42
+  themeVariables:
+    primaryColor: '#fff9ef'
+    primaryTextColor: '#292222'
+    primaryBorderColor: '#8a342e'
+    lineColor: '#5c514e'
+    tertiaryColor: '#f6eee3'
+    fontFamily: 'Segoe UI, Arial, sans-serif'
+    fontSize: '15px'
+---
+flowchart LR
+    subgraph PC["«device» PC cliente"]
+        direction TB
+        subgraph BROWSER["«executionEnvironment»<br/>Navegador"]
+            WEB["«artifact» Sitio Web<br/>JavaScript de Kotlin/JS"]
+        end
+        subgraph JVM["«executionEnvironment»<br/>JVM 17+"]
+            DESKTOP["«artifact» barberia-desktop.jar<br/>Cliente Java Swing"]
+        end
+    end
+
+    subgraph ANDROID["«device» Android · previsto"]
+        APK["«artifact» barberia-mobile.apk<br/>Kotlin / Retrofit · previsto"]
+    end
+
+    subgraph SERVER["«device» Host de la API"]
+        direction TB
+        subgraph PYTHON["«executionEnvironment»<br/>Python / Uvicorn"]
+            API["«artifact» Backend FastAPI<br/>API REST /api/v1 · puerto 8000 local"]
+        end
+        DB[("«artifact» barberia.db<br/>Archivo SQLite en el host de la API")]
+        API -->|sqlite3 · acceso a archivo| DB
+    end
+
+    WEB -->|HTTP / JSON| API
+    DESKTOP -->|HTTP / JSON| API
+    APK -.->|HTTP / JSON previsto| API
+
+    classDef previsto fill:#f4f4f4,stroke:#6f6661,color:#423b38,stroke-dasharray:5 4;
+    class APK previsto;
+    style ANDROID fill:#fafafa,stroke:#6f6661,stroke-dasharray:5 4;

@@ -1,0 +1,76 @@
+---
+title: Vista lógica · Clases del dominio
+config:
+  theme: base
+  fontFamily: 'Segoe UI, Arial, sans-serif'
+  htmlLabels: false
+  class:
+    htmlLabels: false
+  themeVariables:
+    primaryColor: '#fff9ef'
+    primaryTextColor: '#292222'
+    primaryBorderColor: '#8a342e'
+    lineColor: '#5c514e'
+    noteBkgColor: '#f6eee3'
+    noteBorderColor: '#a89581'
+    fontFamily: 'Segoe UI, Arial, sans-serif'
+    fontSize: '15px'
+---
+classDiagram
+    direction LR
+
+    class Usuario {
+        +int id
+        +str nombre
+        +str email
+        +str password_hash
+        +RolUsuario rol
+    }
+
+    class Cita {
+        +int id
+        +str cliente_nombre
+        +str cliente_telefono
+        +int barbero_id
+        +int servicio_id
+        +str fecha
+        +str hora
+        +EstadoCita estado
+        +Optional~int~ usuario_id
+    }
+
+    class Barbero {
+        +int id
+        +str nombre
+        +str especialidad
+        +bool activo
+    }
+
+    class Servicio {
+        +int id
+        +str nombre
+        +int duracion_min
+        +int precio
+    }
+
+    class RolUsuario {
+        <<enumeration>>
+        ADMIN
+        CLIENTE
+    }
+
+    class EstadoCita {
+        <<enumeration>>
+        PENDIENTE
+        CONFIRMADA
+        ATENDIDA
+        CANCELADA
+    }
+
+    Usuario "0..1" -- "0..*" Cita : solicitante
+    Barbero "1" -- "0..*" Cita : atiende
+    Servicio "1" -- "0..*" Cita : se reserva para
+    Usuario ..> RolUsuario : rol
+    Cita ..> EstadoCita : estado
+
+    note for Cita "Como máximo una cita no cancelada por barbero, fecha y hora.<br/>Las citas previas a la migración pueden tener usuario_id nulo."

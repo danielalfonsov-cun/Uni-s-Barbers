@@ -1,0 +1,66 @@
+---
+title: Escenarios · Casos de uso
+config:
+  theme: base
+  fontFamily: 'Segoe UI, Arial, sans-serif'
+  htmlLabels: false
+  themeCSS: |
+    .edgeLabel rect { fill: #fff; opacity: 1; }
+  themeVariables:
+    primaryColor: "#fff9ef"
+    primaryTextColor: "#292222"
+    primaryBorderColor: "#8a342e"
+    lineColor: "#5c514e"
+    fontFamily: "Segoe UI, Arial, sans-serif"
+    fontSize: "15px"
+  flowchart:
+    htmlLabels: false
+    curve: linear
+    nodeSpacing: 18
+    rankSpacing: 28
+---
+flowchart LR
+    cliente["«actor» Cliente Web"]
+    admin["«actor» Recepción / ADMIN"]
+
+    subgraph sistema["Sistema Uni's Barbers"]
+        direction TB
+
+        autenticarCliente([Iniciar sesión de cliente])
+        registrarCuenta([Registrar cuenta de cliente])
+        consultarCatalogo([Consultar catálogo])
+        reservarCita([Reservar cita])
+        verificarDisponibilidad([Verificar disponibilidad])
+        consultarPropias([Consultar mis citas])
+        cancelarPropia([Cancelar mi cita])
+
+        consultarAgenda([Consultar agenda de recepción])
+        autenticarAdmin([Iniciar sesión de recepción])
+        registrarPresencial([Registrar cita presencial · Desktop])
+        gestionarEstado([Confirmar, atender o cancelar citas])
+        gestionarCatalogo([Gestionar barberos y servicios · Web])
+
+        reservarCita -. "«include»" .-> verificarDisponibilidad
+        registrarPresencial -. "«include»" .-> verificarDisponibilidad
+    end
+
+    cliente --- autenticarCliente
+    cliente --- registrarCuenta
+    cliente --- consultarCatalogo
+    cliente --- reservarCita
+    cliente --- consultarPropias
+    cliente --- cancelarPropia
+
+    admin --- autenticarAdmin
+    admin --- consultarAgenda
+    admin --- registrarPresencial
+    admin --- gestionarEstado
+    admin --- gestionarCatalogo
+
+    %% El barbero es un interesado sin cuenta. El canal móvil está previsto; ninguno tiene un caso directo en esta revisión.
+
+    classDef actor fill:#ffffff,stroke:#8a342e,color:#292222,stroke-width:1.5px;
+    classDef usecase fill:#fff9ef,stroke:#8a342e,color:#292222,stroke-width:1.2px;
+
+    class cliente,admin actor;
+    class autenticarCliente,autenticarAdmin,registrarCuenta,consultarCatalogo,reservarCita,verificarDisponibilidad,consultarPropias,cancelarPropia,consultarAgenda,registrarPresencial,gestionarEstado,gestionarCatalogo usecase;

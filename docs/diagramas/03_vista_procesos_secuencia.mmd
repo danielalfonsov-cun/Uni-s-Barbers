@@ -1,0 +1,60 @@
+---
+title: Vista de procesos · Registrar una cita presencial
+config:
+  theme: base
+  fontFamily: 'Segoe UI, Arial, sans-serif'
+  themeVariables:
+    primaryColor: "#fff9ef"
+    primaryTextColor: "#292222"
+    primaryBorderColor: "#8a342e"
+    lineColor: "#5c514e"
+    noteBkgColor: "#f6eee3"
+    noteTextColor: "#292222"
+    noteBorderColor: "#a89581"
+    fontFamily: "Segoe UI, Arial, sans-serif"
+    fontSize: "15px"
+  sequence:
+    diagramMarginX: 8
+    diagramMarginY: 8
+    actorMargin: 28
+    messageMargin: 12
+    noteMargin: 8
+    mirrorActors: false
+---
+sequenceDiagram
+    actor recepcion as Recepción / ADMIN
+    participant desktop as Swing<br/>AgendaClient
+    participant api as FastAPI<br/>routes.py
+    participant domain as Dominio<br/>Servicios y TokenService
+    participant repo as Repositorios<br/>y SQLite
+
+    recepcion->>desktop: Abrir Nueva cita presencial
+    desktop->>api: GET /barberos y GET /servicios
+    api-->>desktop: 200 · catálogos
+
+    recepcion->>desktop: Elegir barbero y fecha
+    desktop->>api: GET /disponibilidad<br/>(barbero_id, fecha)
+    api->>domain: obtener_horas_disponibles()
+    domain->>repo: Consultar franjas no canceladas
+    api-->>desktop: 200 · horas_disponibles
+
+    recepcion->>desktop: Completar datos y registrar<br/>servicio y hora elegidos
+    desktop->>api: POST /citas<br/>Authorization: Bearer token
+    api->>domain: Verificar token y ejecutar<br/>generar_cita(..., usuario_id=sub)
+    Note over api,domain: Token inválido · 401<br/>Datos u horario inválidos · 400/422<br/>Recurso inexistente o inactivo · 404
+    domain->>repo: Validar recursos y revalidar franja
+    domain->>repo: Si está libre, insertar cita PENDIENTE
+    Note over repo: Índice único parcial por<br/>barbero, fecha y hora
+
+    alt Franja ocupada o conflicto de índice
+        domain-->>api: ConflictoHorarioError
+        api-->>desktop: 409 Conflict
+        desktop->>api: GET /disponibilidad<br/>Recargar conservando los datos
+        api-->>desktop: 200 · horas actualizadas
+    else Inserción correcta
+        domain-->>api: Cita PENDIENTE
+        api-->>desktop: 201 Created
+        desktop->>api: GET /citas?fecha=… · Bearer
+        api-->>desktop: 200 · agenda de la fecha
+        desktop-->>recepcion: Mostrar y seleccionar la nueva cita
+    end
