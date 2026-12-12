@@ -17,7 +17,7 @@ Sistema multiplataforma integrado desarrollado para la asignatura **Arquitectura
 | Carpeta | Tecnología | Integrante y Rol Responsable | Rama Git |
 | :--- | :--- | :--- | :--- |
 | `/backend` y `/database` | Python 3.11+, FastAPI, SQLite, PyTest | **Daniel** — Integrante 1 (Arquitecto & Backend Lead) | `Daniel` |
-| `/web` | HTML5, CSS3, JavaScript (Fetch API) | **Santiago** — Integrante 2 (Frontend Web & IEEE Lead) | `Santiago` |
+| `/web` y `/shared/theme` | Kotlin/JS (compila a HTML/CSS/JS), Gradle, `kotlin.test` ([ADR-004](docs/adrs/ADR-004-web-en-kotlin-y-tema-visual-compartido.md)) | **Santiago** — Integrante 2 (Frontend Web & IEEE Lead) | `Santiago` |
 | `/desktop` | Java 17+, Swing, `HttpClient`, Gson (`.jar`) | **Jonathan** — Integrante 3 (Desktop & Diagramas 4+1 Lead) | `Jonathan` |
 | `/mobile` | Kotlin, Android Studio, Retrofit (`.apk`) | **Brian** — Integrante 4 (Mobile & QA/Video Lead) | `Brian` |
 | `/docs` | Contrato API, ADRs, Diagramas UML 4+1 | Compartido (ADRs: Daniel · Diagramas 4+1: Jonathan) | Pull Requests a `main` |

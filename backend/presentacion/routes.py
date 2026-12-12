@@ -8,6 +8,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from dominio.entidades import (
     AccesoDenegadoError,
+    Solicitante,
     ConflictoHorarioError,
     ConflictoRecursoError,
     CredencialesInvalidasError,
@@ -78,6 +79,27 @@ def requerir_admin(
             detail="Acceso denegado: esta operación requiere rol ADMIN.",
         )
     return payload
+
+
+def requerir_usuario(
+    request: Request,
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
+) -> Dict:
+    """Guardia de autenticación: exige un token Bearer válido de cualquier rol."""
+    if credentials is None or not credentials.credentials:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Se requiere token Bearer de autenticación.",
+        )
+    token_service: TokenService = request.app.state.token_service
+    try:
+        return token_service.verificar_token(credentials.credentials)
+    except Exception as exc:
+        raise _traducir_error_dominio(exc) from exc
+
+
+def _solicitante(payload: Dict) -> Solicitante:
+    return Solicitante(usuario_id=int(payload["sub"]), rol=str(payload["rol"]))
 
 
 @router.get("/health")
@@ -196,6 +218,23 @@ def crear_barbero(
         raise _traducir_error_dominio(exc) from exc
 
 
+@router.put("/barberos/{barbero_id}", response_model=BarberoOut)
+def actualizar_barbero(
+    barbero_id: int,
+    payload: CrearBarberoRequest,
+    request: Request,
+    _admin: Dict = Depends(requerir_admin),
+):
+    catalogo_service: CatalogoService = request.app.state.catalogo_service
+    try:
+        barbero = catalogo_service.actualizar_barbero(
+            barbero_id, payload.nombre, payload.especialidad
+        )
+        return BarberoOut(**asdict(barbero))
+    except Exception as exc:
+        raise _traducir_error_dominio(exc) from exc
+
+
 @router.patch("/barberos/{barbero_id}/estado", response_model=BarberoOut)
 def cambiar_estado_barbero(
     barbero_id: int,
@@ -245,7 +284,11 @@ def obtener_resumen_diario(
 
 
 @router.post("/citas", response_model=CitaOut, status_code=status.HTTP_201_CREATED)
-def crear_cita(payload: CrearCitaRequest, request: Request):
+def crear_cita(
+    payload: CrearCitaRequest,
+    request: Request,
+    usuario: Dict = Depends(requerir_usuario),
+):
     agendamiento_service: AgendamientoService = request.app.state.agendamiento_service
     try:
         cita = agendamiento_service.generar_cita(
@@ -255,6 +298,7 @@ def crear_cita(payload: CrearCitaRequest, request: Request):
             servicio_id=payload.servicio_id,
             fecha=payload.fecha,
             hora=payload.hora,
+            usuario_id=_solicitante(usuario).usuario_id,
         )
         return CitaOut(**asdict(cita))
     except Exception as exc:
@@ -267,11 +311,12 @@ def listar_citas(
     fecha: Optional[str] = Query(default=None),
     barbero_id: Optional[int] = Query(default=None, ge=1),
     estado: Optional[str] = Query(default=None),
+    usuario: Dict = Depends(requerir_usuario),
 ):
     agendamiento_service: AgendamientoService = request.app.state.agendamiento_service
     try:
-        citas = agendamiento_service.listar_citas(
-            fecha=fecha, barbero_id=barbero_id, estado=estado
+        citas = agendamiento_service.listar_citas_para(
+            _solicitante(usuario), fecha=fecha, barbero_id=barbero_id, estado=estado
         )
         return [CitaOut(**asdict(c)) for c in citas]
     except Exception as exc:
@@ -279,10 +324,17 @@ def listar_citas(
 
 
 @router.patch("/citas/{cita_id}/estado", response_model=CitaOut)
-def cambiar_estado_cita(cita_id: int, payload: CambiarEstadoRequest, request: Request):
+def cambiar_estado_cita(
+    cita_id: int,
+    payload: CambiarEstadoRequest,
+    request: Request,
+    usuario: Dict = Depends(requerir_usuario),
+):
     agendamiento_service: AgendamientoService = request.app.state.agendamiento_service
     try:
-        cita = agendamiento_service.cambiar_estado(cita_id, payload.estado.upper())
+        cita = agendamiento_service.cambiar_estado_por(
+            _solicitante(usuario), cita_id, payload.estado.upper()
+        )
         return CitaOut(**asdict(cita))
     except Exception as exc:
         raise _traducir_error_dominio(exc) from exc

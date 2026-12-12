@@ -44,9 +44,14 @@ CREATE TABLE IF NOT EXISTS citas (
     estado           TEXT NOT NULL DEFAULT 'PENDIENTE'
                      CHECK (estado IN ('PENDIENTE', 'CONFIRMADA', 'ATENDIDA', 'CANCELADA')),
     creado_en        TEXT NOT NULL DEFAULT (datetime('now')),
+    usuario_id       INTEGER, -- usuario que pidió la cita (CLIENTE en web/móvil o ADMIN en recepción)
     FOREIGN KEY (barbero_id)  REFERENCES barberos(id),
-    FOREIGN KEY (servicio_id) REFERENCES servicios(id)
+    FOREIGN KEY (servicio_id) REFERENCES servicios(id),
+    FOREIGN KEY (usuario_id)  REFERENCES usuarios(id)
 );
+
+-- Consulta rápida de "Mis citas" por usuario.
+CREATE INDEX IF NOT EXISTS idx_citas_usuario ON citas (usuario_id);
 
 -- Regla de integridad en BD contra condiciones de carrera (Double Booking):
 -- Un mismo barbero NO puede tener dos citas activas (no canceladas) en la misma fecha y hora.

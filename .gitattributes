@@ -1,0 +1,4 @@
+# Finales de línea fijos para los scripts del Gradle Wrapper
+gradlew      text eol=lf
+*.bat        text eol=crlf
+*.jar        binary

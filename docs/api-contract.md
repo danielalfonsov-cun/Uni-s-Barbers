@@ -10,10 +10,12 @@
   - `fecha`: `"YYYY-MM-DD"` (ej. `"2026-12-18"`)
   - `hora`: `"HH:MM"` en bloques de 1 hora entre `"09:00"` y `"17:00"`
   - `estado`: `"PENDIENTE"` | `"CONFIRMADA"` | `"ATENDIDA"` | `"CANCELADA"`
+  - **Zona horaria:** las fechas y horas se interpretan en hora de Colombia (`America/Bogota`, UTC-5), aunque el servidor esté en UTC.
 
 ---
 
 ## Seguridad (RBAC con Token Bearer HMAC-SHA256)
+* Los endpoints marcados con **`[AUTH]`** exigen un token de **cualquier rol** (`CLIENTE` o `ADMIN`); sin token o con token inválido → **`401 Unauthorized`**. Lo que se puede hacer depende del rol (ver cada endpoint).
 * Los endpoints marcados con **`[ADMIN]`** exigen el encabezado:
   ```http
   Authorization: Bearer <token_devuelto_por_login>
@@ -113,6 +115,13 @@
 ```
 **Response `201 Created`:** Objeto `BarberoOut`.
 
+### `PUT /api/v1/barberos/{barbero_id}` **`[ADMIN]`**
+**Request:** Igual a `POST /barberos`.
+```json
+{ "nombre": "Sebastián Gil", "especialidad": "Fade, Navaja y Barba" }
+```
+**Response `200 OK`:** Objeto `BarberoOut` actualizado (conserva su estado `activo`; `404` si no existe).
+
 ### `PATCH /api/v1/barberos/{barbero_id}/estado` **`[ADMIN]`**
 **Request:**
 ```json
@@ -133,9 +142,12 @@
   "horas_disponibles": ["09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00", "17:00"]
 }
 ```
+* Si `fecha` es **hoy**, solo se devuelven las horas **posteriores a la hora actual** (a las 10:30 la primera hora disponible es `"11:00"`).
 * Errores: `400 Bad Request` (fecha pasada o formato inválido), `404 Not Found` (barbero inexistente/inactivo).
 
-### `POST /api/v1/citas` — Generar una nueva cita
+### `POST /api/v1/citas` **`[AUTH]`** — Generar una nueva cita
+La cita queda ligada al usuario del token (`usuario_id`). Un `CLIENTE` agenda para sí mismo; un `ADMIN` puede registrar citas presenciales (recepción).
+
 **Request:**
 ```json
 {
@@ -160,21 +172,26 @@
   "servicio_precio": 32000,
   "fecha": "2026-12-18",
   "hora": "12:00",
-  "estado": "PENDIENTE"
+  "estado": "PENDIENTE",
+  "usuario_id": 2
 }
 ```
-* Errores: `400` (campos vacíos, fecha pasada, hora fuera de horario), `404` (barbero/servicio inexistente), **`409 Conflict`** (el barbero ya tiene cita activa en esa fecha y hora).
+* `usuario_id`: usuario que pidió la cita (`null` en citas creadas antes de la v1.2).
+* Errores: `400` (campos vacíos, fecha pasada, hora de hoy que ya pasó, hora fuera de horario), `404` (barbero/servicio inexistente), **`409 Conflict`** (el barbero ya tiene cita activa en esa fecha y hora).
 
-### `GET /api/v1/citas`
+### `GET /api/v1/citas` **`[AUTH]`**
 - Query params opcionales: `fecha=YYYY-MM-DD`, `barbero_id=1`, `estado=PENDIENTE`.
+- `CLIENTE`: devuelve **solo sus citas** ("Mis citas"). `ADMIN`: devuelve todas (agenda de recepción).
 - **Response `200 OK`:** Lista de objetos `CitaOut`.
 
-### `PATCH /api/v1/citas/{id}/estado`
+### `PATCH /api/v1/citas/{id}/estado` **`[AUTH]`**
 **Request:**
 ```json
 { "estado": "CONFIRMADA" }
 ```
 * Transiciones permitidas: `PENDIENTE -> CONFIRMADA | CANCELADA`, `CONFIRMADA -> ATENDIDA | CANCELADA`.
+* `ADMIN`: cualquier transición permitida sobre cualquier cita.
+* `CLIENTE`: solo puede pasar **sus** citas a `CANCELADA` (otro estado → `403`; cita de otro usuario → `404`, como si no existiera).
 * **Response `200 OK`:** Objeto `CitaOut` actualizado.
 
 ### `GET /api/v1/citas/resumen?fecha=2026-12-18` **`[ADMIN]`** — Resumen de Recepción (Escritorio)

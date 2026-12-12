@@ -25,7 +25,18 @@ def inicializar_base_datos(
     sql = schema_path.read_text(encoding="utf-8")
     conn = obtener_conexion(db_path)
     try:
+        _migrar_esquema(conn)
         conn.executescript(sql)
         conn.commit()
     finally:
         conn.close()
+
+
+def _migrar_esquema(conn: sqlite3.Connection) -> None:
+    """Actualiza bases creadas con versiones anteriores de schema.sql (sin perder datos).
+
+    Se ejecuta ANTES de schema.sql, porque este crea índices sobre columnas nuevas.
+    """
+    columnas = {fila["name"] for fila in conn.execute("PRAGMA table_info(citas)")}
+    if columnas and "usuario_id" not in columnas:
+        conn.execute("ALTER TABLE citas ADD COLUMN usuario_id INTEGER REFERENCES usuarios(id)")
