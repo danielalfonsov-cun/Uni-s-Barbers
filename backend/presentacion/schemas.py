@@ -1,6 +1,6 @@
 """DTOs (Data Transfer Objects) validados por Pydantic para el contrato API v1."""
 
-from typing import List
+from typing import List, Optional
 from pydantic import BaseModel, Field
 
 
@@ -83,6 +83,7 @@ class CitaOut(BaseModel):
     fecha: str
     hora: str
     estado: str
+    usuario_id: Optional[int] = None
 
 
 class ResumenDiarioOut(BaseModel):

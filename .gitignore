@@ -25,6 +25,13 @@ mobile/local.properties
 *.apk
 !releases/*.apk
 
+# Kotlin / Gradle raíz (shared/ y web/ — ADR-004)
+.gradle/
+.kotlin/
+build/
+local.properties
+!gradle/wrapper/gradle-wrapper.jar
+
 # Sistema operativo y editores
 .DS_Store
 Thumbs.db

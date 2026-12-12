@@ -116,19 +116,19 @@ def test_integracion_completa_3_capas_con_sqlite_y_rbac(tmp_path):
         fecha=fecha_futura,
         hora="10:00",
     )
-    cita = crear_cita(payload, req)
+    cita = crear_cita(payload, req, admin_payload)
     assert cita.estado == "PENDIENTE"
     assert cita.servicio_precio == 40000
 
     with pytest.raises(HTTPException) as exc_dup:
-        crear_cita(payload, req)
+        crear_cita(payload, req, admin_payload)
     assert exc_dup.value.status_code == 409
 
     # 6. Disponibilidad descontada + listado + resumen diario Admin
     disp = consultar_disponibilidad(req, barbero_id=1, fecha=fecha_futura)
     assert "10:00" not in disp.horas_disponibles
 
-    assert len(listar_citas(req, fecha=fecha_futura, barbero_id=1, estado="PENDIENTE")) == 1
+    assert len(listar_citas(req, fecha=fecha_futura, barbero_id=1, estado="PENDIENTE", usuario=admin_payload)) == 1
 
     resumen1 = obtener_resumen_diario(req, fecha=fecha_futura, _admin=admin_payload)
     assert resumen1.total_citas == 1
@@ -137,8 +137,8 @@ def test_integracion_completa_3_capas_con_sqlite_y_rbac(tmp_path):
     assert resumen1.ingresos_atendidos == 0
 
     # 7. Confirmar y atender cita -> actualiza ingresos atendidos
-    cambiar_estado_cita(cita.id, CambiarEstadoRequest(estado="CONFIRMADA"), req)
-    cambiar_estado_cita(cita.id, CambiarEstadoRequest(estado="ATENDIDA"), req)
+    cambiar_estado_cita(cita.id, CambiarEstadoRequest(estado="CONFIRMADA"), req, admin_payload)
+    cambiar_estado_cita(cita.id, CambiarEstadoRequest(estado="ATENDIDA"), req, admin_payload)
 
     resumen2 = obtener_resumen_diario(req, fecha=fecha_futura, _admin=admin_payload)
     assert resumen2.atendidas == 1
