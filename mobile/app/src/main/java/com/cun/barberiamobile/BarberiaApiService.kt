@@ -26,8 +26,6 @@ data class AuthResponse(
     val token: String
 )
 
-
-
 data class CitaOut(
     val id: Int,
     val cliente_nombre: String,
@@ -42,7 +40,6 @@ data class CitaOut(
     val estado: String,
     val usuario_id: Int?
 )
-
 
 // --- Interfaz Retrofit (Endpoints REST v1) ---
 
@@ -88,13 +85,13 @@ interface BarberiaApi {
 // --- Cliente Singleton con Autenticación Bearer Automática ---
 
 object RetrofitClient {
-    private const val BASE_URL = "http://10.0.2.2:8000/api/v1/"
+    val baseUrl: String = BuildConfig.API_BASE_URL
 
     var bearerToken: String? = null
 
     val api: BarberiaApi by lazy {
         Retrofit.Builder()
-            .baseUrl(BASE_URL)
+            .baseUrl(baseUrl)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(BarberiaApi::class.java)

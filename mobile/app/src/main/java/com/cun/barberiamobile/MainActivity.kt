@@ -1,11 +1,11 @@
 package com.cun.barberiamobile
 
-import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import com.unisbarbers.theme.TemaBarberia
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -19,6 +19,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var viewCatalogo: View
     private lateinit var viewAgendar: View
     private lateinit var viewCitas: View
+
+    private lateinit var btnTabCatalogo: Button
+    private lateinit var btnTabAgendar: Button
+    private lateinit var btnTabCitas: Button
 
     private lateinit var tvListaBarberos: TextView
     private lateinit var tvListaServicios: TextView
@@ -39,23 +43,34 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        window.statusBarColor = TemaBarberia.primario.fondo.argb
+        findViewById<View>(android.R.id.content).setBackgroundColor(TemaBarberia.fondo.fondo.argb)
+
         viewCatalogo = findViewById(R.id.viewCatalogo)
         viewAgendar = findViewById(R.id.viewAgendar)
         viewCitas = findViewById(R.id.viewCitas)
 
-        findViewById<Button>(R.id.btnTabCatalogo).setOnClickListener { mostrarPantalla(1) }
-        findViewById<Button>(R.id.btnTabAgendar).setOnClickListener {
+        btnTabCatalogo = findViewById(R.id.btnTabCatalogo)
+        btnTabAgendar = findViewById(R.id.btnTabAgendar)
+        btnTabCitas = findViewById(R.id.btnTabCitas)
+
+        btnTabCatalogo.setOnClickListener { mostrarPantalla(1) }
+        btnTabAgendar.setOnClickListener {
             mostrarPantalla(2)
             if (listaBarberos.isEmpty()) cargarCatalogo()
         }
-        findViewById<Button>(R.id.btnTabCitas).setOnClickListener {
+        btnTabCitas.setOnClickListener {
             mostrarPantalla(3)
             cargarCitas()
         }
 
         tvListaBarberos = findViewById(R.id.tvListaBarberos)
         tvListaServicios = findViewById(R.id.tvListaServicios)
-        findViewById<Button>(R.id.btnRecargarCatalogo).setOnClickListener { cargarCatalogo() }
+        findViewById<Button>(R.id.btnRecargarCatalogo).apply {
+            setBackgroundColor(TemaBarberia.acento.fondo.argb)
+            setTextColor(TemaBarberia.acento.texto.argb)
+            setOnClickListener { cargarCatalogo() }
+        }
 
         etClienteNombre = findViewById(R.id.etClienteNombre)
         etClienteTelefono = findViewById(R.id.etClienteTelefono)
@@ -66,6 +81,11 @@ class MainActivity : AppCompatActivity() {
         btnConsultarHoras = findViewById(R.id.btnConsultarHoras)
         btnConfirmarCita = findViewById(R.id.btnConfirmarCita)
 
+        btnConsultarHoras.setBackgroundColor(TemaBarberia.acento.fondo.argb)
+        btnConsultarHoras.setTextColor(TemaBarberia.acento.texto.argb)
+        btnConfirmarCita.setBackgroundColor(TemaBarberia.primario.fondo.argb)
+        btnConfirmarCita.setTextColor(TemaBarberia.primario.texto.argb)
+
         val fechaHoy = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
         etFechaCita.setText(fechaHoy)
 
@@ -75,8 +95,13 @@ class MainActivity : AppCompatActivity() {
         etFiltroFecha = findViewById(R.id.etFiltroFecha)
         etFiltroFecha.setText(fechaHoy)
         contenedorCitas = findViewById(R.id.contenedorCitas)
-        findViewById<Button>(R.id.btnBuscarCitas).setOnClickListener { cargarCitas() }
+        findViewById<Button>(R.id.btnBuscarCitas).apply {
+            setBackgroundColor(TemaBarberia.acento.fondo.argb)
+            setTextColor(TemaBarberia.acento.texto.argb)
+            setOnClickListener { cargarCitas() }
+        }
 
+        mostrarPantalla(1)
         cargarCatalogo()
     }
 
@@ -84,6 +109,13 @@ class MainActivity : AppCompatActivity() {
         viewCatalogo.visibility = if (numero == 1) View.VISIBLE else View.GONE
         viewAgendar.visibility = if (numero == 2) View.VISIBLE else View.GONE
         viewCitas.visibility = if (numero == 3) View.VISIBLE else View.GONE
+
+        val tabs = listOf(1 to btnTabCatalogo, 2 to btnTabAgendar, 3 to btnTabCitas)
+        for ((idx, boton) in tabs) {
+            val par = if (idx == numero) TemaBarberia.primario else TemaBarberia.superficieVariante
+            boton.setBackgroundColor(par.fondo.argb)
+            boton.setTextColor(par.texto.argb)
+        }
     }
 
     private fun cargarCatalogo() {
@@ -113,6 +145,8 @@ class MainActivity : AppCompatActivity() {
 
                     consultarHorasDisponibles()
                 } else {
+                    tvListaBarberos.text = "Error del servidor (${resBarberos.code()})"
+                    tvListaServicios.text = "No se pudieron cargar los servicios."
                     Toast.makeText(this@MainActivity, "Error del servidor: ${resBarberos.code()}", Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
@@ -234,37 +268,44 @@ class MainActivity : AppCompatActivity() {
 
         val tvCargando = TextView(this).apply {
             text = "Cargando citas..."
+            setTextColor(TemaBarberia.fondo.texto.argb)
             setPadding(16, 16, 16, 16)
         }
         contenedorCitas.addView(tvCargando)
 
         lifecycleScope.launch {
+            var mensajeEstadoFinal: String? = "No se pudo conectar con el servidor para cargar las citas."
             try {
-                val token = RetrofitClient.obtenerTokenValido() ?: return@launch
+                val token = RetrofitClient.obtenerTokenValido()
+                if (token == null) {
+                    mensajeEstadoFinal = "No se pudo autenticar con el servidor. Verifica que el backend esté activo."
+                    return@launch
+                }
+
                 var res = RetrofitClient.api.getCitas(token, fechaFiltro)
                 if (res.code() == 401) {
                     RetrofitClient.bearerToken = null
-                    val nuevoToken = RetrofitClient.obtenerTokenValido() ?: return@launch
+                    val nuevoToken = RetrofitClient.obtenerTokenValido()
+                    if (nuevoToken == null) {
+                        mensajeEstadoFinal = "Sesión expirada y sin conexión para renovar."
+                        return@launch
+                    }
                     res = RetrofitClient.api.getCitas(nuevoToken, fechaFiltro)
                 }
 
-                contenedorCitas.removeAllViews()
-
                 if (res.isSuccessful) {
+                    mensajeEstadoFinal = null
+                    contenedorCitas.removeAllViews()
                     val citas = res.body() ?: emptyList()
                     if (citas.isEmpty()) {
-                        val tvVacio = TextView(this@MainActivity).apply {
-                            text = "No hay citas registradas para esta fecha."
-                            setPadding(16, 16, 16, 16)
-                        }
-                        contenedorCitas.addView(tvVacio)
+                        mensajeEstadoFinal = "No hay citas registradas para esta fecha."
                         return@launch
                     }
 
                     for (cita in citas) {
                         val tarjeta = LinearLayout(this@MainActivity).apply {
                             orientation = LinearLayout.VERTICAL
-                            setBackgroundColor(Color.WHITE)
+                            setBackgroundColor(TemaBarberia.superficie.fondo.argb)
                             setPadding(32, 24, 32, 24)
                             val params = LinearLayout.LayoutParams(
                                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -274,13 +315,25 @@ class MainActivity : AppCompatActivity() {
                             layoutParams = params
                         }
 
+                        val colorEstado = runCatching { TemaBarberia.colorDeEstado(cita.estado) }
+                            .getOrDefault(TemaBarberia.superficieVariante)
+
+                        val badgeEstado = TextView(this@MainActivity).apply {
+                            text = " ${cita.estado.uppercase()} "
+                            setBackgroundColor(colorEstado.fondo.argb)
+                            setTextColor(colorEstado.texto.argb)
+                            setPadding(16, 6, 16, 6)
+                            textSize = 12f
+                        }
+                        tarjeta.addView(badgeEstado)
+
                         val info = TextView(this@MainActivity).apply {
-                            text = "Cita #${cita.id} — [${cita.estado}]\n" +
+                            text = "\nCita #${cita.id}\n" +
                                     "Cliente: ${cita.cliente_nombre} (${cita.cliente_telefono})\n" +
                                     "Barbero: ${cita.barbero_nombre}\n" +
                                     "Servicio: ${cita.servicio_nombre} ($${cita.servicio_precio.toInt()})\n" +
                                     "Fecha y Hora: ${cita.fecha} a las ${cita.hora}"
-                            setTextColor(Color.parseColor("#1E293B"))
+                            setTextColor(TemaBarberia.superficie.texto.argb)
                             textSize = 14f
                         }
                         tarjeta.addView(info)
@@ -288,12 +341,10 @@ class MainActivity : AppCompatActivity() {
                         if (cita.estado == "PENDIENTE" || cita.estado == "CONFIRMADA") {
                             val btnCancelar = Button(this@MainActivity).apply {
                                 text = "Cancelar Cita"
-                                setBackgroundColor(Color.parseColor("#DC2626"))
-                                setTextColor(Color.WHITE)
+                                setBackgroundColor(TemaBarberia.error.fondo.argb)
+                                setTextColor(TemaBarberia.error.texto.argb)
                                 setOnClickListener {
-                                    isEnabled = false
-                                    text = "Cancelando..."
-                                    cancelarCita(cita.id)
+                                    cancelarCita(cita.id, this)
                                 }
                             }
                             tarjeta.addView(btnCancelar)
@@ -302,36 +353,64 @@ class MainActivity : AppCompatActivity() {
                         contenedorCitas.addView(tarjeta)
                     }
                 } else {
-                    Toast.makeText(this@MainActivity, "Error listando citas (${res.code()})", Toast.LENGTH_SHORT).show()
+                    mensajeEstadoFinal = "Error listando citas (${res.code()})."
+                    Toast.makeText(this@MainActivity, mensajeEstadoFinal, Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
-                contenedorCitas.removeAllViews()
+                mensajeEstadoFinal = "Error de conexión al cargar citas: ${e.message}"
                 Toast.makeText(this@MainActivity, "Error cargando citas", Toast.LENGTH_SHORT).show()
+            } finally {
+                if (mensajeEstadoFinal != null) {
+                    contenedorCitas.removeAllViews()
+                    val tvEstado = TextView(this@MainActivity).apply {
+                        text = mensajeEstadoFinal
+                        setTextColor(TemaBarberia.fondo.texto.argb)
+                        setPadding(16, 16, 16, 16)
+                    }
+                    contenedorCitas.addView(tvEstado)
+                }
             }
         }
     }
 
-    private fun cancelarCita(citaId: Int) {
+    private fun cancelarCita(citaId: Int, botonCancelar: Button) {
+        botonCancelar.isEnabled = false
+        botonCancelar.text = "Cancelando..."
+
         lifecycleScope.launch {
+            var recargarDespues = false
             try {
-                val token = RetrofitClient.obtenerTokenValido() ?: return@launch
+                val token = RetrofitClient.obtenerTokenValido()
+                if (token == null) {
+                    Toast.makeText(this@MainActivity, "Sin conexión para autenticar cancelación", Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+
                 var res = RetrofitClient.api.actualizarEstadoCita(token, citaId, EstadoCitaRequest("CANCELADA"))
                 if (res.code() == 401) {
                     RetrofitClient.bearerToken = null
-                    val nuevoToken = RetrofitClient.obtenerTokenValido() ?: return@launch
+                    val nuevoToken = RetrofitClient.obtenerTokenValido()
+                    if (nuevoToken == null) {
+                        Toast.makeText(this@MainActivity, "Sesión expirada", Toast.LENGTH_SHORT).show()
+                        return@launch
+                    }
                     res = RetrofitClient.api.actualizarEstadoCita(nuevoToken, citaId, EstadoCitaRequest("CANCELADA"))
                 }
 
                 if (res.isSuccessful) {
                     Toast.makeText(this@MainActivity, "Cita #$citaId cancelada", Toast.LENGTH_SHORT).show()
-                    cargarCitas()
+                    recargarDespues = true
                 } else {
                     Toast.makeText(this@MainActivity, "No se pudo cancelar (${res.code()})", Toast.LENGTH_SHORT).show()
-                    cargarCitas()
                 }
             } catch (e: Exception) {
-                Toast.makeText(this@MainActivity, "Error de conexión", Toast.LENGTH_SHORT).show()
-                cargarCitas()
+                Toast.makeText(this@MainActivity, "Error de conexión al cancelar", Toast.LENGTH_SHORT).show()
+            } finally {
+                botonCancelar.isEnabled = true
+                botonCancelar.text = "Cancelar Cita"
+                if (recargarDespues) {
+                    cargarCitas()
+                }
             }
         }
     }
