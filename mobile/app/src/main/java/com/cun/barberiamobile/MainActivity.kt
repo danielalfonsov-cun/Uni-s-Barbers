@@ -209,6 +209,18 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
+        val letrasNombre = nombre.count { it.isLetter() }
+        if (letrasNombre < 2) {
+            Toast.makeText(this, "El nombre debe tener mínimo 2 letras", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val digitosTelefono = telefono.count { it.isDigit() }
+        if (digitosTelefono < 7) {
+            Toast.makeText(this, "El teléfono debe tener mínimo 7 dígitos", Toast.LENGTH_SHORT).show()
+            return
+        }
+
         val barbero = listaBarberos[spinnerBarberos.selectedItemPosition]
         val servicio = listaServicios[spinnerServicios.selectedItemPosition]
 
