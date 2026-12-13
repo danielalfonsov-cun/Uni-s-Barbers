@@ -1,10 +1,15 @@
 # Contrato de API REST v1 — Uni's Barbers (Generador de Citas)
 
-> **Propósito (Regla Contract-First):** Este documento congela las rutas, formatos JSON, códigos HTTP y reglas de seguridad para que **Web (HTML/JS)**, **Escritorio (Java Swing `.jar`)** y **Móvil (Kotlin `.apk`)** trabajen **en paralelo** contra el mismo backend.
+> **Propósito (Regla Contract-First):** Este documento congela las rutas, formatos JSON, códigos HTTP y reglas de seguridad para que **Web (Kotlin/JS)**, **Escritorio (Java Swing `.jar`)** y **Móvil (Kotlin `.apk`)** trabajen **en paralelo** contra el mismo backend.
 
+- **URL Base (Nube — Render):** `https://uni-s-barbers.onrender.com/api/v1` *(Swagger público: `https://uni-s-barbers.onrender.com/docs`)*
 - **URL Base (Local):** `http://127.0.0.1:8000/api/v1`
 - **URL Base (Emulador Android / Kotlin):** `http://10.0.2.2:8000/api/v1`
-- **Swagger UI interactivo:** `http://127.0.0.1:8000/docs` *(incluye botón **Authorize** para probar rutas `ADMIN` con Bearer Token)*
+- **Swagger UI interactivo local:** `http://127.0.0.1:8000/docs` *(incluye botón **Authorize** para probar rutas protegidas con Bearer Token)*
+- **Cómo conectar cada cliente a Render sin romper el modo local:**
+  - **Escritorio (`.jar`):** `java "-Dbarberia.apiBase=https://uni-s-barbers.onrender.com/api/v1" -jar releases/barberia-desktop.jar`
+  - **Web (local contra Render):** `http://localhost:8080/?api=https://uni-s-barbers.onrender.com/api/v1` *(en dominio público apunta a Render automáticamente)*
+  - **Móvil (`.apk` contra Render):** `cd mobile && .\gradlew.bat assembleDebug -PAPI_BASE_URL=https://uni-s-barbers.onrender.com/api/v1/`
 - **Formato:** `Content-Type: application/json`
 - **Estándar de fechas, horas y estados:**
   - `fecha`: `"YYYY-MM-DD"` (ej. `"2026-12-18"`)

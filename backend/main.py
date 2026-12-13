@@ -6,6 +6,7 @@ from typing import Optional
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 
 from dominio.seguridad import TokenService
 from dominio.servicios import (
@@ -37,7 +38,7 @@ def crear_app(db_path: Optional[Path] = None, secret_key: Optional[str] = None) 
         description=(
             "Backend central en 3 capas (Presentación, Dominio, Repositorio) "
             "con Inversión de Dependencias (SOLID), seguridad RBAC (HMAC-SHA256) "
-            "y TDD para Web (HTML/JS), Escritorio (Java) y Móvil (Kotlin)."
+            "y TDD para Web (Kotlin/JS), Escritorio (Java) y Móvil (Kotlin)."
         ),
         version="1.1.0",
         lifespan=lifespan,
@@ -71,6 +72,11 @@ def crear_app(db_path: Optional[Path] = None, secret_key: Optional[str] = None) 
     )
 
     app.include_router(api_v1_router)
+
+    @app.get("/", include_in_schema=False)
+    def root_redirect():
+        return RedirectResponse(url="/docs")
+
     return app
 
 
