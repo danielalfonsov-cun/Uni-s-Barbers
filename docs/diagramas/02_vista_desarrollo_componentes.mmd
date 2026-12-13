@@ -15,19 +15,16 @@ config:
     fontSize: "15px"
   flowchart:
     htmlLabels: false
-    curve: linear
-    nodeSpacing: 22
-    rankSpacing: 32
+    curve: bumpX
+    nodeSpacing: 34
+    rankSpacing: 72
 ---
 flowchart LR
-    subgraph clientes["Clientes"]
-        direction TB
-        web["«component»<br/>Web Kotlin/JS<br/>Compose HTML · controladores · cliente HTTP"]
-        desktop["«component»<br/>Desktop Java 17<br/>Swing · AuthClient/AgendaClient · tema local"]
-        mobile["«component»<br/>Móvil previsto<br/>Kotlin Android · Retrofit"]
-    end
+    web["«component»<br/>Web Kotlin/JS<br/>Compose HTML · cliente HTTP"]
+    mobile["«component»<br/>Móvil Android · Kotlin<br/>MainActivity · Retrofit · Gson"]
+    desktop["«component»<br/>Desktop Java 17 · Swing<br/>AuthClient · AgendaClient"]
 
-    theme["«component»<br/>shared/theme<br/>Kotlin Multiplatform · variables CSS"]
+    theme["«component»<br/>shared/theme<br/>TemaBarberia · colores compartidos"]
     rest["«interface» REST del backend<br/>HTTP / JSON · /api/v1"]
 
     subgraph backend["Backend Python · main.py compone las tres capas"]
@@ -42,11 +39,9 @@ flowchart LR
         repository -->|SQL| database
     end
 
-    web -. usa tema .-> theme
+    web -. variables CSS .-> theme
+    mobile -. colores ARGB .-> theme
     web --> rest
     desktop --> rest
-    mobile -.-> rest
+    mobile --> rest
     rest --> api
-
-    classDef previsto fill:#eeeeee,stroke:#7a7472,color:#292222,stroke-width:1.2px,stroke-dasharray:6 4;
-    class mobile previsto;

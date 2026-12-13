@@ -30,8 +30,8 @@ flowchart LR
         end
     end
 
-    subgraph ANDROID["«device» Android · previsto"]
-        APK["«artifact» barberia-mobile.apk<br/>Kotlin / Retrofit · previsto"]
+    subgraph ANDROID["«device» Emulador Android"]
+        APK["«artifact» barberia-mobile.apk<br/>Kotlin · Retrofit"]
     end
 
     subgraph SERVER["«device» Host de la API"]
@@ -45,8 +45,4 @@ flowchart LR
 
     WEB -->|HTTP / JSON| API
     DESKTOP -->|HTTP / JSON| API
-    APK -.->|HTTP / JSON previsto| API
-
-    classDef previsto fill:#f4f4f4,stroke:#6f6661,color:#423b38,stroke-dasharray:5 4;
-    class APK previsto;
-    style ANDROID fill:#fafafa,stroke:#6f6661,stroke-dasharray:5 4;
+    APK -->|HTTP / JSON · 10.0.2.2:8000| API

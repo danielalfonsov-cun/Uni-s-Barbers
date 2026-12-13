@@ -1,6 +1,6 @@
 # Diagramas UML 4+1 de Uni’s Barbers
 
-Responsable de la documentación: **Jonathan (Integrante 3)**. Las vistas siguen el [ADR-002](../adrs/ADR-002-modelo-4-mas-1-vistas-kruchten.md) y describen la API de `Santiago` (`8a84214`) junto con el código actual de Web y Desktop en `Jonathan`.
+Responsable de la documentación: **Jonathan (Integrante 3)**. Las vistas siguen el [ADR-002](../adrs/ADR-002-modelo-4-mas-1-vistas-kruchten.md) y describen los tres clientes y la API tras la [integración de Android en main](https://github.com/danielalfonsov-cun/Uni-s-Barbers/pull/5).
 
 | Vista | Editable | Exportación | Evidencia principal |
 | --- | --- | --- | --- |
@@ -14,8 +14,8 @@ Responsable de la documentación: **Jonathan (Integrante 3)**. Las vistas siguen
 
 - En una cita presencial, `usuario_id` identifica a la cuenta `ADMIN` que la registra. El nombre y teléfono identifican al cliente atendido. Las citas anteriores a la migración pueden tener `usuario_id` nulo.
 - El barbero se modela como una entidad del catálogo y como interesado del negocio. Los roles de cuenta implementados son `ADMIN` y `CLIENTE`.
-- El módulo Móvil se marca como previsto porque en este árbol se encuentra su [README](../../mobile/README.md). Web usa el tema compartido. Desktop conserva su presentación Swing y su empaquetado Maven.
-- La vista física representa la topología local. El navegador carga la Web desde el servidor de desarrollo en el puerto `8080`. Los clientes pueden compartir el PC con el backend o apuntar al host que corresponda. [render.yaml](../../render.yaml) describe una opción de despliegue y configura SQLite en `/tmp/barberia.db`.
+- Web genera variables CSS y Android aplica colores ARGB de la misma paleta de `shared/theme`. Desktop define sus colores en Swing. [Tema en Android](https://github.com/danielalfonsov-cun/Uni-s-Barbers/blob/6923441e01e258d077fc0096dc9a6caa5465b796/mobile/app/src/main/java/com/cun/barberiamobile/MainActivity.kt) · [Configuración de Gradle](https://github.com/danielalfonsov-cun/Uni-s-Barbers/blob/6923441e01e258d077fc0096dc9a6caa5465b796/mobile/app/build.gradle.kts)
+- La vista física representa la topología local. El navegador carga la Web desde el servidor de desarrollo en el puerto `8080`. Web y Desktop acceden al backend local por `127.0.0.1:8000`. El emulador Android usa `10.0.2.2:8000` para llegar al mismo servidor. [render.yaml](../../render.yaml) describe una opción de despliegue y configura SQLite en `/tmp/barberia.db`.
 
 ## Actualizar las exportaciones
 

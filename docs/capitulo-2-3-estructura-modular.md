@@ -1,8 +1,8 @@
 # 2.3 Estructura y relación entre los módulos
 
-Uni’s Barbers organiza la programación de citas alrededor de un backend común. Web y Desktop tienen interfaces y ciclos de compilación propios, y acceden a la misma agenda mediante la API REST `/api/v1`. El backend concentra la autorización, la disponibilidad y los cambios de estado. Las vistas del modelo 4+1 describen esa organización desde el dominio, el código, la ejecución, el despliegue y los escenarios de uso [1], [2].
+Uni’s Barbers organiza la programación de citas alrededor de un backend común. Web, Desktop y Android tienen interfaces y ciclos de compilación propios, y acceden a la misma agenda mediante la API REST `/api/v1`. El backend concentra la autorización, la disponibilidad y los cambios de estado. Las vistas del modelo 4+1 describen esa organización desde el dominio, el código, la ejecución, el despliegue y los escenarios de uso [1], [2].
 
-La descripción corresponde al código de `Jonathan` y al contrato incorporado desde `Santiago` en la revisión `8a84214`. Web y Desktop se representan según su implementación actual. El cliente Android se señala como previsto, de acuerdo con el alcance descrito en su README. El diseño combina comunicación cliente-servidor con una organización en tres capas dentro del backend [3], [4]. [Alcance del módulo Móvil](../mobile/README.md)
+El diseño combina la comunicación cliente-servidor con una organización en tres capas dentro del backend [3], [4]. La descripción incluye el cliente Android integrado en [la revisión 6923441](https://github.com/danielalfonsov-cun/Uni-s-Barbers/pull/5).
 
 ## 2.3.1 Vista lógica del dominio
 
@@ -20,13 +20,15 @@ Una cita inicia como `PENDIENTE`. Puede pasar a `CONFIRMADA` o `CANCELADA`. Una 
 
 La Fig. 2 separa los clientes, el contrato REST, el tema visual y los paquetes del servidor. REST sobre HTTP y JSON permite que los clientes consuman la misma interfaz con tecnologías distintas y con compilaciones independientes [3], [4].
 
-![Diagrama de componentes con Web, Desktop, Móvil previsto, interfaz REST y tres capas del backend](diagramas/02_vista_desarrollo_componentes.svg)
+![Diagrama de componentes con Web, Desktop, Android, interfaz REST y tres capas del backend](diagramas/02_vista_desarrollo_componentes.svg)
 
 *Fig. 2. Componentes cliente, interfaz REST y organización del backend.*
 
 El módulo **Web**, en `web/`, compila Kotlin/JS para el navegador. Sus pantallas Compose HTML y controladores consumen la API mediante clientes REST. El módulo `shared/theme` se incorpora a la compilación Web para generar variables CSS. **Desktop**, en `desktop/`, usa Java 17 y Swing. `LoginFrame`, `AgendaPanel` y `CitaPresencialDialog` delegan la comunicación a `AuthClient` y `AgendaClient`, que usan `HttpClient` y Gson. La sesión administrativa permanece en memoria durante el uso de Desktop. Maven empaqueta el cliente en `barberia-desktop.jar` con sus dependencias, y Swing conserva los colores definidos localmente. [Estructura Web](../web/README.md#estructura-capas-g5) · [Dependencia del tema en Gradle](../web/build.gradle.kts) · [Módulo Desktop](../desktop/README.md) · [Configuración Maven](../desktop/pom.xml)
 
-El backend distribuye sus responsabilidades entre tres paquetes:
+El módulo **Móvil** implementa en Kotlin las vistas Catálogo, Agendar y Mis citas. `MainActivity` aplica los colores de `TemaBarberia` desde las fuentes comunes de `shared/theme`. `BarberiaApiService` define las operaciones REST con Retrofit y Gson. El cliente obtiene automáticamente un token de la cuenta de demostración y lo envía como credencial Bearer para crear, consultar y cancelar citas. [Interfaz Android](https://github.com/danielalfonsov-cun/Uni-s-Barbers/blob/6923441e01e258d077fc0096dc9a6caa5465b796/mobile/app/src/main/java/com/cun/barberiamobile/MainActivity.kt) · [Cliente REST](https://github.com/danielalfonsov-cun/Uni-s-Barbers/blob/6923441e01e258d077fc0096dc9a6caa5465b796/mobile/app/src/main/java/com/cun/barberiamobile/BarberiaApiService.kt)
+
+El backend distribuye sus responsabilidades entre tres paquetes.
 
 - `presentacion/` expone las rutas FastAPI, valida los esquemas de entrada mediante Pydantic y traduce respuestas y errores al contrato HTTP. Las rutas protegidas verifican el token y, según la operación, aplican los permisos correspondientes.
 - `dominio/` define las entidades, los servicios de autenticación, catálogo, disponibilidad y agendamiento, y las interfaces de repositorio. La lógica de citas opera con esas interfaces.
@@ -46,21 +48,21 @@ La Fig. 3 sigue una cita presencial desde la agenda Swing. El escenario muestra 
 2. Al registrar, `AgendaClient` envía `POST /citas` con los datos del cliente, los identificadores de barbero y servicio, la fecha y la hora, y el encabezado `Authorization: Bearer`. Una vez validada la sesión, el identificador de la cuenta se extrae del campo `sub` del token firmado. El dominio comprueba los recursos y vuelve a validar la franja antes de insertar la cita.
 3. Ante `201 Created`, Desktop consulta `GET /citas?fecha=…`, refresca la tabla y selecciona la nueva cita `PENDIENTE`. Ante `409 Conflict`, el formulario vuelve a pedir disponibilidad y conserva los datos del cliente para que recepción seleccione otra hora. El índice único parcial protege la misma regla cuando dos solicitudes intentan reservar una franja a la vez.
 
-El formulario y la agenda realizan las llamadas HTTP en segundo plano mediante `SwingWorker`. Los clientes muestran la disponibilidad consultada y el servidor decide el resultado al guardar. Una cita registrada desde Web queda visible en Desktop en cuanto se vuelve a consultar la misma fecha en la misma instancia de la API. [Formulario Swing](../desktop/src/main/java/com/unisbarbers/desktop/ui/CitaPresencialDialog.java) · [Recarga de la agenda](../desktop/src/main/java/com/unisbarbers/desktop/ui/AgendaPanel.java) · [Contrato de disponibilidad y citas](api-contract.md#5-disponibilidad-y-citas)
+El formulario y la agenda realizan las llamadas HTTP en segundo plano mediante `SwingWorker`. Los clientes muestran la disponibilidad consultada y el servidor decide el resultado al guardar. Una cita registrada desde Web o Android queda visible en Desktop en cuanto se vuelve a consultar la misma fecha en la misma instancia de la API. [Formulario Swing](../desktop/src/main/java/com/unisbarbers/desktop/ui/CitaPresencialDialog.java) · [Recarga de la agenda](../desktop/src/main/java/com/unisbarbers/desktop/ui/AgendaPanel.java) · [Contrato de disponibilidad y citas](api-contract.md#5-disponibilidad-y-citas)
 
 ## 2.3.4 Vista física y comunicación
 
-La Fig. 4 representa la topología local. El navegador ejecuta el JavaScript generado por Kotlin/JS y, en desarrollo, carga el sitio por el puerto `8080`. Desktop ejecuta `barberia-desktop.jar` en una JVM 17 o superior. En ambos casos, las peticiones REST llegan a FastAPI, ejecutado con Uvicorn en el host del backend y accesible por el puerto `8000` en la configuración local. [Ejecución de Web](../web/README.md#levantar-la-web-desde-la-raíz-del-repositorio) · [Ejecución de Desktop](../desktop/README.md#ejecutar-desktop) · [Encabezado del contrato API](api-contract.md)
+La Fig. 4 representa la topología local. El navegador ejecuta el JavaScript generado por Kotlin/JS y, en desarrollo, carga el sitio por el puerto `8080`. Desktop ejecuta `barberia-desktop.jar` en una JVM 17 o superior. El emulador Android ejecuta `barberia-mobile.apk`. Las peticiones REST de los tres clientes llegan a FastAPI, ejecutado con Uvicorn en el host del backend y accesible por el puerto `8000` en la configuración local. [Ejecución de Web](../web/README.md#levantar-la-web-desde-la-raíz-del-repositorio) · [Ejecución de Desktop](../desktop/README.md#ejecutar-desktop) · [Encabezado del contrato API](api-contract.md)
 
-![Despliegue local de Web y Desktop hacia FastAPI con SQLite y Android previsto](diagramas/04_vista_fisica_despliegue.svg)
+![Despliegue local de Web, Desktop y el emulador Android hacia FastAPI con SQLite](diagramas/04_vista_fisica_despliegue.svg)
 
 *Fig. 4. Entornos de ejecución, artefactos y conexiones de la topología local.*
 
-`barberia.db` es un archivo SQLite en el host de la API. El proceso Python lo abre mediante `sqlite3` y usa `backend/barberia.db` como ubicación predeterminada, configurable con `DB_PATH`. Si los clientes y la API se ejecutan en la misma máquina, pueden usar la dirección de loopback. Una instalación en equipos distintos requiere una URL accesible desde cada cliente. El APK y su conexión están indicados como previstos. [Configuración de persistencia](../backend/repositorio/db.py) · [Configuración del cliente Desktop](../desktop/src/main/java/com/unisbarbers/desktop/DesktopApp.java) · [Configuración prevista de Android](../mobile/README.md)
+`barberia.db` es un archivo SQLite en el host de la API. El proceso Python lo abre mediante `sqlite3` y usa `backend/barberia.db` como ubicación predeterminada, configurable con `DB_PATH`. Web y Desktop usan `127.0.0.1` cuando la API se ejecuta en el mismo PC. El emulador Android accede a ese equipo mediante `http://10.0.2.2:8000/api/v1/`, valor que Gradle incorpora a `BuildConfig.API_BASE_URL`. [Configuración de persistencia](../backend/repositorio/db.py) · [Configuración del cliente Desktop](../desktop/src/main/java/com/unisbarbers/desktop/DesktopApp.java) · [Configuración de Android](https://github.com/danielalfonsov-cun/Uni-s-Barbers/blob/6923441e01e258d077fc0096dc9a6caa5465b796/mobile/app/build.gradle.kts)
 
 ## 2.3.5 Escenarios de uso y correspondencia entre vistas
 
-La Fig. 5 muestra los objetivos de `CLIENTE` y `ADMIN`. En Web, el cliente puede registrarse, consultar catálogos, reservar, consultar sus propias citas y cancelarlas dentro de las transiciones permitidas. Recepción accede a la agenda de la fecha y puede confirmar, atender o cancelar citas. El registro presencial está implementado en Desktop, y la gestión de catálogos se realiza desde Web con rol `ADMIN` [4]. [Funciones Web por rol](../web/README.md#qué-hace-cada-rol) · [Funciones de recepción en Desktop](../desktop/README.md#ejecutar-desktop)
+La Fig. 5 muestra los objetivos de `CLIENTE` y `ADMIN`. El cliente puede registrarse desde Web. Tanto en Web como en Android puede consultar el catálogo, reservar, ver sus citas y cancelar las que lo permitan. Recepción accede a la agenda de la fecha y puede confirmar, atender o cancelar citas. El registro presencial está implementado en Desktop, y la gestión de catálogos se realiza desde Web con rol `ADMIN` [4]. [Funciones Web por rol](../web/README.md#qué-hace-cada-rol) · [Funciones de recepción en Desktop](../desktop/README.md#ejecutar-desktop)
 
 ![Casos de uso del cliente Web y de recepción con verificación compartida de disponibilidad](diagramas/05_escenarios_casos_uso.svg)
 

@@ -1,6 +1,6 @@
 # Generador de Citas para Barbería — Sistema Multiplataforma (ACA Final)
 
-Sistema multiplataforma desarrollado para la asignatura **Arquitectura de Software (`ISP04`) — Ingeniería de Sistemas (CUN)**. La API REST centraliza las citas de la barbería. Web y Desktop consultan la misma agenda y muestran los cambios al volver a consultarla. El proyecto también contempla un cliente móvil.
+Sistema multiplataforma desarrollado para la asignatura **Arquitectura de Software (`ISP04`) — Ingeniería de Sistemas (CUN)**. La API REST centraliza las citas de la barbería. Web, Desktop y Android comparten la agenda mediante la API REST. Los clientes reservan y cancelan citas desde Web y Android. Recepción gestiona la agenda desde Web y Desktop.
 
 ---
 
