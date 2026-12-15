@@ -1,6 +1,8 @@
-package com.cun.barberiamobile
+﻿package com.cun.barberiamobile
 
+import android.app.AlertDialog
 import android.os.Bundle
+import android.text.InputType
 import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
@@ -61,7 +63,19 @@ class MainActivity : AppCompatActivity() {
         }
         btnTabCitas.setOnClickListener {
             mostrarPantalla(3)
-            cargarCitas()
+            if (RetrofitClient.bearerToken.isNullOrEmpty()) {
+                mostrarDialogoLogin { cargarCitas() }
+            } else {
+                cargarCitas()
+            }
+        }
+        // Mantener pulsado "Mis Citas" permite cambiar de usuario (Cliente / Admin)
+        btnTabCitas.setOnLongClickListener {
+            RetrofitClient.cerrarSesion()
+            mostrarDialogoLogin {
+                if (viewCitas.visibility == View.VISIBLE) cargarCitas()
+            }
+            true
         }
 
         tvListaBarberos = findViewById(R.id.tvListaBarberos)
@@ -98,11 +112,118 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnBuscarCitas).apply {
             setBackgroundColor(TemaBarberia.acento.fondo.argb)
             setTextColor(TemaBarberia.acento.texto.argb)
-            setOnClickListener { cargarCitas() }
+            setOnClickListener {
+                if (RetrofitClient.bearerToken.isNullOrEmpty()) {
+                    mostrarDialogoLogin { cargarCitas() }
+                } else {
+                    cargarCitas()
+                }
+            }
         }
 
         mostrarPantalla(1)
         cargarCatalogo()
+        mostrarDialogoLogin()
+    }
+
+    private fun mostrarDialogoLogin(alAutenticar: (() -> Unit)? = null) {
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(TemaBarberia.superficie.fondo.argb)
+            setPadding(48, 36, 48, 24)
+        }
+
+        val tvTitulo = TextView(this).apply {
+            text = "Iniciar Sesión — Uni's Barbers"
+            textSize = 18f
+            setTextColor(TemaBarberia.primario.fondo.argb)
+            setPadding(0, 0, 0, 12)
+        }
+        layout.addView(tvTitulo)
+
+        val tvSubtitulo = TextView(this).apply {
+            text = "Ingresa tus credenciales registradas (Cliente o Admin):"
+            textSize = 13f
+            setTextColor(TemaBarberia.superficie.texto.argb)
+            setPadding(0, 0, 0, 24)
+        }
+        layout.addView(tvSubtitulo)
+
+        val etEmail = EditText(this).apply {
+            hint = "Correo electrónico (ej. cliente@barberia.com)"
+            inputType = InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+            setText(RetrofitClient.usuarioEmail.ifEmpty { "cliente@barberia.com" })
+            setTextColor(TemaBarberia.superficie.texto.argb)
+            setHintTextColor(TemaBarberia.superficieVariante.texto.argb)
+        }
+        layout.addView(etEmail)
+
+        val etPassword = EditText(this).apply {
+            hint = "Contraseña"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setTextColor(TemaBarberia.superficie.texto.argb)
+            setHintTextColor(TemaBarberia.superficieVariante.texto.argb)
+        }
+        layout.addView(etPassword)
+
+        val tvEstadoLogin = TextView(this).apply {
+            textSize = 13f
+            setTextColor(TemaBarberia.error.fondo.argb)
+            setPadding(0, 12, 0, 12)
+            visibility = View.GONE
+        }
+        layout.addView(tvEstadoLogin)
+
+        val btnIngresar = Button(this).apply {
+            text = "Ingresar"
+            setBackgroundColor(TemaBarberia.primario.fondo.argb)
+            setTextColor(TemaBarberia.primario.texto.argb)
+        }
+        layout.addView(btnIngresar)
+
+        val dialog = AlertDialog.Builder(this)
+            .setView(layout)
+            .setCancelable(false)
+            .create()
+
+        btnIngresar.setOnClickListener {
+            val email = etEmail.text.toString().trim()
+            val password = etPassword.text.toString()
+
+            if (email.isEmpty() || password.isEmpty()) {
+                tvEstadoLogin.text = "Completa correo y contraseña."
+                tvEstadoLogin.visibility = View.VISIBLE
+                return@setOnClickListener
+            }
+
+            btnIngresar.isEnabled = false
+            btnIngresar.text = "Verificando..."
+            tvEstadoLogin.visibility = View.GONE
+
+            lifecycleScope.launch {
+                val resultado = RetrofitClient.iniciarSesion(email, password)
+                btnIngresar.isEnabled = true
+                btnIngresar.text = "Ingresar"
+
+                resultado.onSuccess { auth ->
+                    if (etClienteNombre.text.isNullOrBlank()) {
+                        etClienteNombre.setText(auth.nombre)
+                    }
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Bienvenido ${auth.nombre} (${auth.rol})",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    dialog.dismiss()
+                    alAutenticar?.invoke()
+                }.onFailure { err ->
+                    tvEstadoLogin.text = err.message ?: "Error al iniciar sesión"
+                    tvEstadoLogin.visibility = View.VISIBLE
+                }
+            }
+        }
+
+        dialog.show()
     }
 
     private fun mostrarPantalla(numero: Int) {
@@ -193,6 +314,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun reservarCita() {
+        if (RetrofitClient.bearerToken.isNullOrEmpty()) {
+            mostrarDialogoLogin { reservarCita() }
+            return
+        }
+
         if (listaBarberos.isEmpty() || listaServicios.isEmpty() ||
             spinnerBarberos.selectedItemPosition < 0 || spinnerServicios.selectedItemPosition < 0) {
             Toast.makeText(this, "Aún no se ha cargado el catálogo desde el servidor", Toast.LENGTH_SHORT).show()
@@ -240,20 +366,23 @@ class MainActivity : AppCompatActivity() {
             try {
                 val token = RetrofitClient.obtenerTokenValido()
                 if (token == null) {
-                    Toast.makeText(this@MainActivity, "No se pudo autenticar con el servidor", Toast.LENGTH_SHORT).show()
+                    mostrarDialogoLogin { reservarCita() }
                     return@launch
                 }
 
                 var res = RetrofitClient.api.crearCita(token, nuevaCita)
                 if (res.code() == 401) {
                     RetrofitClient.bearerToken = null
-                    val nuevoToken = RetrofitClient.obtenerTokenValido() ?: return@launch
+                    val nuevoToken = RetrofitClient.obtenerTokenValido()
+                    if (nuevoToken == null) {
+                        mostrarDialogoLogin { reservarCita() }
+                        return@launch
+                    }
                     res = RetrofitClient.api.crearCita(nuevoToken, nuevaCita)
                 }
 
                 if (res.isSuccessful) {
                     Toast.makeText(this@MainActivity, "¡Cita agendada con éxito!", Toast.LENGTH_LONG).show()
-                    etClienteNombre.text.clear()
                     etClienteTelefono.text.clear()
                     consultarHorasDisponibles()
                     mostrarPantalla(3)
@@ -290,7 +419,8 @@ class MainActivity : AppCompatActivity() {
             try {
                 val token = RetrofitClient.obtenerTokenValido()
                 if (token == null) {
-                    mensajeEstadoFinal = "No se pudo autenticar con el servidor. Verifica que el backend esté activo."
+                    mensajeEstadoFinal = "Inicia sesión para consultar las citas."
+                    mostrarDialogoLogin { cargarCitas() }
                     return@launch
                 }
 
@@ -299,7 +429,8 @@ class MainActivity : AppCompatActivity() {
                     RetrofitClient.bearerToken = null
                     val nuevoToken = RetrofitClient.obtenerTokenValido()
                     if (nuevoToken == null) {
-                        mensajeEstadoFinal = "Sesión expirada y sin conexión para renovar."
+                        mensajeEstadoFinal = "Sesión expirada. Inicia sesión nuevamente."
+                        mostrarDialogoLogin { cargarCitas() }
                         return@launch
                     }
                     res = RetrofitClient.api.getCitas(nuevoToken, fechaFiltro)
@@ -310,7 +441,7 @@ class MainActivity : AppCompatActivity() {
                     contenedorCitas.removeAllViews()
                     val citas = res.body() ?: emptyList()
                     if (citas.isEmpty()) {
-                        mensajeEstadoFinal = "No hay citas registradas para esta fecha."
+                        mensajeEstadoFinal = "No hay citas registradas para esta fecha (${RetrofitClient.usuarioEmail})."
                         return@launch
                     }
 
@@ -394,7 +525,7 @@ class MainActivity : AppCompatActivity() {
             try {
                 val token = RetrofitClient.obtenerTokenValido()
                 if (token == null) {
-                    Toast.makeText(this@MainActivity, "Sin conexión para autenticar cancelación", Toast.LENGTH_SHORT).show()
+                    mostrarDialogoLogin { cancelarCita(citaId, botonCancelar) }
                     return@launch
                 }
 
@@ -403,7 +534,7 @@ class MainActivity : AppCompatActivity() {
                     RetrofitClient.bearerToken = null
                     val nuevoToken = RetrofitClient.obtenerTokenValido()
                     if (nuevoToken == null) {
-                        Toast.makeText(this@MainActivity, "Sesión expirada", Toast.LENGTH_SHORT).show()
+                        mostrarDialogoLogin { cancelarCita(citaId, botonCancelar) }
                         return@launch
                     }
                     res = RetrofitClient.api.actualizarEstadoCita(nuevoToken, citaId, EstadoCitaRequest("CANCELADA"))

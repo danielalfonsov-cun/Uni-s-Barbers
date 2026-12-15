@@ -1,11 +1,9 @@
-package com.cun.barberiamobile
+﻿package com.cun.barberiamobile
 
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.*
-
-// --- Modelos DTO alineados con docs/api-contract.md ---
 
 data class LoginRequest(
     val email: String,
@@ -40,8 +38,6 @@ data class CitaOut(
     val estado: String,
     val usuario_id: Int?
 )
-
-// --- Interfaz Retrofit (Endpoints REST v1) ---
 
 interface BarberiaApi {
     @POST("auth/login")
@@ -82,12 +78,14 @@ interface BarberiaApi {
     ): Response<CitaOut>
 }
 
-// --- Cliente Singleton con Autenticación Bearer Automática ---
-
 object RetrofitClient {
     val baseUrl: String = BuildConfig.API_BASE_URL
 
     var bearerToken: String? = null
+    var usuarioEmail: String = ""
+    var usuarioPassword: String = ""
+    var usuarioNombre: String = ""
+    var usuarioRol: String = ""
 
     val api: BarberiaApi by lazy {
         Retrofit.Builder()
@@ -97,26 +95,39 @@ object RetrofitClient {
             .create(BarberiaApi::class.java)
     }
 
+    suspend fun iniciarSesion(email: String, password: String): Result<AuthResponse> {
+        return try {
+            val res = api.login(LoginRequest(email.trim(), password))
+            if (res.isSuccessful && res.body() != null) {
+                val auth = res.body()!!
+                usuarioEmail = auth.email
+                usuarioPassword = password
+                usuarioNombre = auth.nombre
+                usuarioRol = auth.rol
+                bearerToken = "Bearer ${auth.token}"
+                Result.success(auth)
+            } else {
+                Result.failure(Exception("Credenciales inválidas (HTTP ${res.code()})"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    fun cerrarSesion() {
+        bearerToken = null
+        usuarioEmail = ""
+        usuarioPassword = ""
+        usuarioNombre = ""
+        usuarioRol = ""
+    }
+
     suspend fun obtenerTokenValido(): String? {
         if (!bearerToken.isNullOrEmpty()) return bearerToken
-
-        // 1. Inicia sesión con el usuario CLIENTE precargado en database/schema.sql
-        val credenciales = LoginRequest("cliente@barberia.com", "cliente123")
-        val resLogin = api.login(credenciales)
-        if (resLogin.isSuccessful) {
-            bearerToken = "Bearer ${resLogin.body()?.token}"
-            return bearerToken
+        if (usuarioEmail.isNotEmpty() && usuarioPassword.isNotEmpty()) {
+            val res = iniciarSesion(usuarioEmail, usuarioPassword)
+            if (res.isSuccess) return bearerToken
         }
-
-        // 2. Respaldo si la BD fue reiniciada sin datos semilla
-        val resReg = api.register(
-            RegisterRequest("Cliente Móvil", credenciales.email, credenciales.password)
-        )
-        if (resReg.isSuccessful) {
-            bearerToken = "Bearer ${resReg.body()?.token}"
-            return bearerToken
-        }
-
         return null
     }
 }
